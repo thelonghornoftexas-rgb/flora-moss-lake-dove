@@ -1,0 +1,243 @@
+//#region node_modules/.nitro/vite/services/ssr/assets/types-D9hSK4TU.js
+function item(severity, title, detail) {
+	return {
+		severity,
+		title,
+		detail
+	};
+}
+function scoreDesk(items) {
+	let score = 100;
+	for (const entry of items) if (entry.severity === "block") score -= 28;
+	else if (entry.severity === "warn") score -= 12;
+	else score -= 4;
+	return Math.max(0, Math.min(100, score));
+}
+function policyGaps(docket) {
+	const text = docket.policies.trim();
+	const has = (re) => re.test(text);
+	const privacyLen = text.length;
+	const gaps = [{
+		name: "Privacy policy",
+		status: !has(/privacy/i) || privacyLen < 280 ? "missing" : privacyLen < 700 ? "thin" : "present",
+		why: "Name who you are, what you collect, why, who you share it with (hosting, Supabase, payments, model vendors), how long you keep it, and how to reach you. California’s online privacy rules and the major app stores expect this before you collect personal information."
+	}, {
+		name: "Terms of use",
+		status: has(/terms of (use|service)|user agreement|terms and conditions/i) ? privacyLen < 400 ? "thin" : "present" : "missing",
+		why: "Say what the product does, who may use it, acceptable use, your right to suspend accounts, and which US state’s law governs the agreement."
+	}];
+	if (docket.collects.payments) gaps.push({
+		name: "Refund and cancellation terms",
+		status: has(/refund|cancellation|money back/i) ? "present" : "missing",
+		why: "If you charge people, say the price, when you bill, how to cancel, and whether you refund. Do not store raw card numbers; use a processor."
+	});
+	if (docket.collects.email) gaps.push({
+		name: "CAN-SPAM, if you send marketing email",
+		status: has(/unsubscribe|opt out|opt-out/i) ? "present" : "thin",
+		why: "Marketing email to US recipients needs a truthful header, a physical postal address, and a working way to opt out. A password-reset mail is not marketing. Confirm which emails you send."
+	});
+	if (docket.collects.children) gaps.push({
+		name: "COPPA, children under 13",
+		status: has(/coppa|under 13|children/i) ? "thin" : "missing",
+		why: "If the app is directed at children under 13, or you know you have them, COPPA requires verifiable parental consent before you collect their personal information. A sentence in a policy is not that consent. If the app is not for children, say so and do not collect age-identifying data from kids."
+	});
+	else gaps.push({
+		name: "Age statement",
+		status: has(/not directed at children|under 13|13 years|age/i) ? "present" : "missing",
+		why: "Say the product is not for children under 13 unless it actually is. Do not leave this implied."
+	});
+	gaps.push({
+		name: "California notice (CCPA / CPRA)",
+		status: has(/california|ccpa|cpra|do not sell|do not share/i) ? "present" : "missing",
+		why: "If California residents’ personal information is in play, publish a notice of collection and a way to request deletion. “Do not sell or share” applies if you sell data or share it for cross-context advertising. Revenue thresholds change; confirm with a lawyer whether the statute applies, and still write the notice if an app store or your users expect it."
+	});
+	if (docket.collects.userContent) gaps.push({
+		name: "User content and copyright",
+		status: has(/copyright|dmca|user content|your content/i) ? "present" : "missing",
+		why: "Say who owns what users post, what license you need to operate the service, and how to send a copyright complaint. A designated DMCA agent is a separate registration on copyright.gov if you want the safe harbor."
+	});
+	if (docket.collects.location) gaps.push({
+		name: "Location disclosure",
+		status: has(/location|geolocat/i) ? "present" : "missing",
+		why: "Say whether location is precise or coarse, why you need it, and how to turn it off."
+	});
+	if (docket.collects.health) gaps.push({
+		name: "Health data",
+		status: has(/health|hipaa|medical/i) ? "thin" : "missing",
+		why: "Do not claim HIPAA applies unless you are actually a covered entity or business associate. Consumer health apps can still fall under FTC health-breach rules. Say what health information you collect and who sees it."
+	});
+	if (docket.collects.ads) gaps.push({
+		name: "Tracking and ads",
+		status: has(/cookie|tracking|advertis|analytics/i) ? "present" : "missing",
+		why: "Name analytics and ad tools. If you “share” personal information for cross-context ads, California expects an opt-out, not just a cookie banner."
+	});
+	if (docket.collects.ai) gaps.push({
+		name: "AI disclosure",
+		status: has(/\bAI\b|artificial intelligence|language model|automated/i) ? "present" : "missing",
+		why: "If a model drafts, decides, or talks to the user, say so in plain language. Do not present model output as a professional human opinion."
+	});
+	return gaps;
+}
+function deskFor(role, docket) {
+	if (role === "ceo") return ceoDesk(docket);
+	if (role === "cto") return ctoDesk(docket);
+	if (role === "cfo") return cfoDesk(docket);
+	if (role === "security") return securityDesk(docket);
+	return legalDesk(docket);
+}
+function ceoDesk(docket) {
+	const items = [];
+	if (docket.appName.trim().length < 2) items.push(item("block", "No product name", "The hearing needs a name before anyone can judge the pitch."));
+	if (docket.oneLiner.trim().length < 24) items.push(item("warn", "The one-line pitch is thin", "Write who it is for and what changes for them. “An app that helps people” is not a product."));
+	if (docket.audience.trim().length < 8) items.push(item("warn", "No audience", "Name the person in the United States you expect to show up. Not “everyone”."));
+	if (items.length === 0) items.push(item("note", "The brief is filled in", "The executive still has to decide whether the promise is specific enough to publish."));
+	return items;
+}
+function ctoDesk(docket) {
+	const items = [];
+	const code = docket.code.trim();
+	if (code.length < 40 && !docket.githubUrl.trim()) items.push(item("block", "No codebase on the docket", "Pull the GitHub repo Bolt syncs to, or drop the source files from the Bolt project."));
+	else if (code.length < 40) items.push(item("warn", "Repository URL is set but no files were pulled", "Run the pull, or paste the files, before this seat can read the code."));
+	if (/from\s*\(\s*['"][^'"]+['"]\s*\)/.test(code) && docket.schemaSql.trim().length < 40) items.push(item("warn", "Queries without a schema", "The code talks to tables, but no SQL or migrations were pasted. Schema and app will drift."));
+	const files = code.split("// FILE:").length - 1;
+	if (code.length > 80 && files === 0) items.push(item("note", "Code has no file names", "Prefix each file with a // FILE: path line so findings can cite them."));
+	if (/TODO|FIXME/i.test(code)) items.push(item("note", "Unfinished markers in the source", "Bolt often leaves TODO comments that are real product holes, not reminders."));
+	if (items.length === 0) items.push(item("note", "There is code to read", "The technology seat still judges structure, auth, and what happens past the happy path."));
+	return items;
+}
+function cfoDesk(docket) {
+	const items = [];
+	if (docket.monetization.trim().length < 8) items.push(item("warn", "No money story", "Say free, paid, or undecided. A blank price is not a plan, and vendor bills start when real users arrive."));
+	const vendors = [];
+	const blob = `${docket.code}\n${docket.schemaSql}`.toLowerCase();
+	if (blob.includes("supabase")) vendors.push("Supabase");
+	if (blob.includes("stripe")) vendors.push("Stripe");
+	if (docket.collects.ai || /openai|anthropic|grok|ai\.sdk/i.test(docket.code)) vendors.push("a model API");
+	if (vendors.length) {
+		const list = vendors.length === 1 ? vendors[0] : `${vendors.slice(0, -1).join(", ")} and ${vendors[vendors.length - 1]}`;
+		items.push(item("note", "Meters that bill you", `${list}, plus wherever you host after Bolt. Free tiers end. Bolt’s own subscription is your building cost, separate from the app’s runtime cost.`));
+	}
+	if (docket.collects.payments && !/refund/i.test(`${docket.monetization}\n${docket.policies}`)) items.push(item("warn", "You charge people and never mention refunds", "Chargebacks cost more than a written refund rule."));
+	if (items.length === 0) items.push(item("note", "A pricing note is on the docket", "The financial seat still checks whether it covers fees and support."));
+	return items;
+}
+function securityDesk(docket) {
+	const items = [];
+	const code = `${docket.code}\n${docket.schemaSql}`;
+	if (docket.code.trim().length < 40 && docket.schemaSql.trim().length < 40 && docket.probeNotes.trim().length < 20) return [item("warn", "Nothing to inspect yet", "Pull the Bolt repo or paste the schema. An empty docket is not a clean security review.")];
+	if (/service[_-]?role/i.test(code)) items.push(item("block", "Service role is mentioned in project files", "The service role bypasses row security. It must never ship in a Bolt frontend, a public repo, or a chat log. Rotate it if it was ever pasted."));
+	if (/\b(?:sk|rk)[_-](?:live|test)[_-]/i.test(code) || /\bsk-[A-Za-z0-9]{16,}/.test(code)) items.push(item("block", "A secret API key is in the source", "Remove it, rotate it, and keep only publishable keys in the client."));
+	if (/\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\./.test(code)) items.push(item("warn", "A JWT-shaped string is in the source", "Treat it as a leaked credential. Rotate whatever it unlocks. Do not commit tokens."));
+	if (/dangerouslySetInnerHTML|innerHTML\s*=/.test(docket.code)) items.push(item("warn", "HTML is injected from data", "If any of that string is user-controlled, it is a cross-site scripting bug."));
+	const creates = docket.schemaSql.match(/create\s+table/gi);
+	if (creates && creates.length > 0 && !/enable\s+row\s+level\s+security|create\s+policy/i.test(docket.schemaSql)) items.push(item("block", "Tables without row level security", "Bolt and Supabase expose tables through the public API. A table with no policy is often readable by anyone who has the anon key, and that key is in your frontend."));
+	if (/anonymous read returned a row/i.test(docket.probeNotes)) items.push(item("block", "The public anon key can read a row", "The exposure check saw data without a user session. Lock it with row level security before you publish."));
+	else if (/anonymous read allowed but empty/i.test(docket.probeNotes)) items.push(item("warn", "Anonymous read is allowed", "The table was empty, but the anon key is permitted to select. The first real row will be public."));
+	if (items.length === 0) items.push(item("note", "No obvious secret or open table in what was pasted", "This is not a penetration test. Missing files can hide the real hole."));
+	return items;
+}
+function legalDesk(docket) {
+	const items = [];
+	const gaps = policyGaps(docket);
+	for (const gap of gaps) {
+		if (gap.status === "present") continue;
+		const hard = gap.status === "missing" && (gap.name.startsWith("Privacy") || gap.name.startsWith("Terms") || gap.name.startsWith("COPPA") || gap.name.startsWith("Refund"));
+		items.push(item(hard ? "block" : "warn", `${gap.name} is ${gap.status}`, gap.why));
+	}
+	if (items.length === 0) items.push(item("note", "The pasted policies mention the expected headings", "Headings are not the same as a policy a lawyer would sign. Read them for your real company name, contact, and subprocessors."));
+	return items;
+}
+function fingerprint(docket) {
+	const c = docket.collects;
+	return [
+		docket.appName,
+		docket.oneLiner,
+		docket.audience,
+		docket.monetization,
+		docket.states,
+		docket.githubUrl,
+		String(docket.code.length),
+		docket.code.slice(0, 120),
+		String(docket.schemaSql.length),
+		docket.schemaSql.slice(0, 80),
+		String(docket.policies.length),
+		docket.policies.slice(0, 80),
+		docket.probeNotes.slice(0, 80),
+		Object.values(c).map((v) => v ? "1" : "0").join("")
+	].join("␞");
+}
+var ROLE_IDS = [
+	"ceo",
+	"cto",
+	"cfo",
+	"security",
+	"legal"
+];
+var COLLECT_FIELDS = [
+	{
+		key: "account",
+		label: "Accounts"
+	},
+	{
+		key: "email",
+		label: "Email"
+	},
+	{
+		key: "payments",
+		label: "Payments"
+	},
+	{
+		key: "location",
+		label: "Location"
+	},
+	{
+		key: "health",
+		label: "Health"
+	},
+	{
+		key: "children",
+		label: "Under 13"
+	},
+	{
+		key: "userContent",
+		label: "User posts"
+	},
+	{
+		key: "ads",
+		label: "Ads or tracking"
+	},
+	{
+		key: "ai",
+		label: "Uses AI"
+	}
+];
+function emptyCollects() {
+	return {
+		account: false,
+		email: false,
+		payments: false,
+		location: false,
+		health: false,
+		children: false,
+		userContent: false,
+		ads: false,
+		ai: false
+	};
+}
+function emptyDocket() {
+	return {
+		appName: "",
+		oneLiner: "",
+		audience: "",
+		monetization: "",
+		states: "People in the United States",
+		collects: emptyCollects(),
+		code: "",
+		schemaSql: "",
+		policies: "",
+		probeNotes: "",
+		githubUrl: ""
+	};
+}
+//#endregion
+export { fingerprint as a, emptyDocket as i, ROLE_IDS as n, policyGaps as o, deskFor as r, scoreDesk as s, COLLECT_FIELDS as t };

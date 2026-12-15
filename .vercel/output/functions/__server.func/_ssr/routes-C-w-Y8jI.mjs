@@ -1,0 +1,1000 @@
+import { i as __toESM } from "../_runtime.mjs";
+import { a as require_jsx_runtime, o as require_react } from "../_libs/@radix-ui/react-collection+[...].mjs";
+import { H as isRedirect, y as useRouter } from "../_libs/@tanstack/react-router+[...].mjs";
+import { n as TSS_SERVER_FUNCTION, r as getServerFnById, t as createServerFn } from "./ssr.mjs";
+import { a as fingerprint, i as emptyDocket, n as ROLE_IDS, o as policyGaps, r as deskFor, s as scoreDesk, t as COLLECT_FIELDS } from "./types-D9hSK4TU.mjs";
+import { a as Cpu, i as Landmark, n as Shield, o as Compass, r as Scale } from "../_libs/lucide-react.mjs";
+import { i as TabsTrigger, n as TabsContent, r as TabsList, t as Tabs } from "../_libs/radix-ui__react-tabs.mjs";
+//#region node_modules/.nitro/vite/services/ssr/assets/routes-C-w-Y8jI.js
+var import_react = /* @__PURE__ */ __toESM(require_react());
+var import_jsx_runtime = require_jsx_runtime();
+function useServerFn(serverFn) {
+	const router = useRouter();
+	return import_react.useCallback(async (...args) => {
+		try {
+			const res = await serverFn(...args);
+			if (isRedirect(res)) throw res;
+			return res;
+		} catch (err) {
+			if (isRedirect(err)) {
+				err.options._fromLocation = router.stores.location.get();
+				return router.navigate(router.resolveRedirect(err).options);
+			}
+			throw err;
+		}
+	}, [router, serverFn]);
+}
+var createSsrRpc = (functionId) => {
+	const url = "/_serverFn/" + functionId;
+	const serverFnMeta = { id: functionId };
+	const fn = async (...args) => {
+		return (await getServerFnById(functionId, { origin: "server" }))(...args);
+	};
+	return Object.assign(fn, {
+		url,
+		serverFnMeta,
+		[TSS_SERVER_FUNCTION]: true
+	});
+};
+function clip(value, max) {
+	return String(value ?? "").slice(0, max);
+}
+function flagBag(value) {
+	const src = value && typeof value === "object" ? value : {};
+	const on = (key) => src[key] === true;
+	return {
+		account: on("account"),
+		email: on("email"),
+		payments: on("payments"),
+		location: on("location"),
+		health: on("health"),
+		children: on("children"),
+		userContent: on("userContent"),
+		ads: on("ads"),
+		ai: on("ai")
+	};
+}
+function parseDocket(value) {
+	if (!value || typeof value !== "object") throw new Error("Missing docket");
+	const src = value;
+	return {
+		appName: clip(src.appName, 120),
+		oneLiner: clip(src.oneLiner, 500),
+		audience: clip(src.audience, 500),
+		monetization: clip(src.monetization, 800),
+		states: clip(src.states, 240),
+		collects: flagBag(src.collects),
+		code: clip(src.code, 28e3),
+		schemaSql: clip(src.schemaSql, 14e3),
+		policies: clip(src.policies, 14e3),
+		probeNotes: clip(src.probeNotes, 8e3),
+		githubUrl: clip(src.githubUrl, 300)
+	};
+}
+function isRole(value) {
+	return ROLE_IDS.includes(value);
+}
+var pullGithubRepo = createServerFn({ method: "POST" }).validator((input) => {
+	if (!input || typeof input !== "object") throw new Error("Invalid request");
+	const src = input;
+	const url = clip(src.url, 300).trim();
+	const token = clip(src.token, 280).trim();
+	if (!url) throw new Error("Paste the GitHub URL Bolt synced to");
+	return {
+		url,
+		token
+	};
+}).handler(createSsrRpc("47bdea0080cee0e27cbcac788399e6b0f00ff3b34d3b2a659bb8824c36c0b433"));
+var probeSupabase = createServerFn({ method: "POST" }).validator((input) => {
+	if (!input || typeof input !== "object") throw new Error("Invalid request");
+	const src = input;
+	return {
+		projectUrl: clip(src.projectUrl, 200).trim(),
+		anonKey: clip(src.anonKey, 2e3).trim()
+	};
+}).handler(createSsrRpc("049f5eb1d880ada0d3fe547c314bb7ab92aa682a60708c4a5be23b08ae28fa30"));
+var reviewOfficer = createServerFn({ method: "POST" }).validator((input) => {
+	if (!input || typeof input !== "object") throw new Error("Invalid request");
+	const src = input;
+	const role = clip(src.role, 20);
+	if (!isRole(role)) throw new Error("Unknown seat");
+	return {
+		role,
+		docket: parseDocket(src.docket)
+	};
+}).handler(createSsrRpc("48517660cc96c615469c5756c25a6d990ed1920c40e134dca4e5d34157dce0eb"));
+var OFFICERS = [
+	{
+		id: "ceo",
+		seat: "01",
+		title: "Chief executive",
+		mandate: "Would a stranger understand what this is, who it is for, and why it should ship?"
+	},
+	{
+		id: "cto",
+		seat: "02",
+		title: "Chief technology",
+		mandate: "Will this Bolt codebase still make sense after the demo, or is it one prompt away from breaking?"
+	},
+	{
+		id: "cfo",
+		seat: "03",
+		title: "Chief financial",
+		mandate: "What burns money once real people use it, and does the pricing story cover that?"
+	},
+	{
+		id: "security",
+		seat: "04",
+		title: "Security",
+		mandate: "What can an outsider already take from the code and the database?"
+	},
+	{
+		id: "legal",
+		seat: "05",
+		title: "US legal",
+		mandate: "Do you have the policies required before people in the United States use this?"
+	}
+];
+/** A fictional Bolt app with deliberate holes, so the board has something to read. */
+function sampleDocket() {
+	const docket = emptyDocket();
+	docket.appName = "Pocket Pantry";
+	docket.oneLiner = "A phone-first pantry list for home cooks in the US who want dinner ideas from what they already bought.";
+	docket.audience = "Adults cooking at home in the United States. Not for children.";
+	docket.monetization = "$6 a month after a 14-day trial. Charged with Stripe. No written refund rule yet.";
+	docket.states = "All US states, expecting California users";
+	docket.collects = {
+		account: true,
+		email: true,
+		payments: true,
+		location: false,
+		health: false,
+		children: false,
+		userContent: true,
+		ads: false,
+		ai: true
+	};
+	docket.githubUrl = "";
+	docket.schemaSql = `-- supabase/migrations/0001_init.sql
+create table public.profiles (
+  id uuid primary key,
+  email text not null,
+  full_name text
+);
+
+create table public.pantry_items (
+  id uuid primary key,
+  user_id uuid,
+  name text
+);
+
+create table public.recipes (
+  id uuid primary key,
+  user_id uuid,
+  body text,
+  shared boolean default true
+);
+-- No policies. Bolt generated the tables and stopped.`;
+	docket.probeNotes = `EXPOSURE (sample notes, not a live call against your database)
+- public.profiles: anonymous read returned a row. Columns: id, email, full_name.
+- public.recipes: anonymous read returned a row. Columns: id, user_id, body, shared.
+- public.pantry_items: permission denied.`;
+	docket.policies = "";
+	docket.code = `// FILE: package.json
+{
+  "name": "pocket-pantry",
+  "dependencies": {
+    "react": "^18.3.1",
+    "@supabase/supabase-js": "^2.45.0"
+  }
+}
+
+// FILE: src/lib/supabase.js
+import { createClient } from "@supabase/supabase-js";
+
+const url = "https://exampleproject.supabase.co";
+const key = "sb_publishable_example_only";
+// Bolt pasted this into the client during a debug session:
+const service = "service_role key was left in this file";
+
+export const supabase = createClient(url, key);
+export const admin = createClient(url, service);
+
+// FILE: src/pages/Ideas.jsx
+export function Ideas() {
+  async function load() {
+    const { data } = await supabase.from("recipes").select("*").eq("shared", true);
+    document.getElementById("out").innerHTML = data.map((r) => r.body).join("");
+  }
+  async function suggest(pantry) {
+    await fetch("https://api.openai.com/v1/chat/completions", {
+      method: "POST",
+      headers: { Authorization: "Bearer sk-live_REPLACE_ME" },
+      body: JSON.stringify({ model: "gpt-4o-mini", messages: [{ role: "user", content: pantry }] })
+    });
+  }
+  return null;
+}
+`;
+	return docket;
+}
+var STORE_KEY = "shiproom-docket-v1";
+var ICONS = {
+	ceo: Compass,
+	cto: Cpu,
+	cfo: Landmark,
+	security: Shield,
+	legal: Scale
+};
+var fieldClass = "w-full rounded-sm border border-line bg-elevated px-3 py-2.5 text-sm text-ink placeholder:text-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+function idleSlots() {
+	return {
+		ceo: { state: "idle" },
+		cto: { state: "idle" },
+		cfo: { state: "idle" },
+		security: { state: "idle" },
+		legal: { state: "idle" }
+	};
+}
+function severityClass(severity) {
+	if (severity === "block") return "text-block";
+	if (severity === "warn") return "text-fix";
+	return "text-muted";
+}
+function severityLabel(severity) {
+	if (severity === "block") return "Block";
+	if (severity === "warn") return "Fix";
+	return "Note";
+}
+function verdictLabel(verdict) {
+	if (verdict === "ship") return "Ship";
+	if (verdict === "block") return "Hold";
+	return "Fix first";
+}
+function verdictClass(verdict) {
+	if (verdict === "ship") return "text-ship";
+	if (verdict === "block") return "text-block";
+	return "text-fix";
+}
+function ShiproomApp() {
+	const pullRepo = useServerFn(pullGithubRepo);
+	const probeDb = useServerFn(probeSupabase);
+	const askOfficer = useServerFn(reviewOfficer);
+	const [docket, setDocket] = (0, import_react.useState)(emptyDocket);
+	const [hydrated, setHydrated] = (0, import_react.useState)(false);
+	const [tab, setTab] = (0, import_react.useState)("wire");
+	const [token, setToken] = (0, import_react.useState)("");
+	const [projectUrl, setProjectUrl] = (0, import_react.useState)("");
+	const [anonKey, setAnonKey] = (0, import_react.useState)("");
+	const [pullNote, setPullNote] = (0, import_react.useState)("");
+	const [probeNote, setProbeNote] = (0, import_react.useState)("");
+	const [busy, setBusy] = (0, import_react.useState)(null);
+	const [hearing, setHearing] = (0, import_react.useState)({
+		fingerprint: "",
+		slots: idleSlots()
+	});
+	const generation = (0, import_react.useRef)(0);
+	(0, import_react.useEffect)(() => {
+		try {
+			const raw = localStorage.getItem(STORE_KEY);
+			if (raw) {
+				const saved = JSON.parse(raw);
+				if (saved.docket?.collects) setDocket({
+					...emptyDocket(),
+					...saved.docket,
+					collects: {
+						...emptyDocket().collects,
+						...saved.docket.collects
+					}
+				});
+				if (saved.hearing?.slots) setHearing(saved.hearing);
+			}
+		} catch {}
+		setHydrated(true);
+	}, []);
+	(0, import_react.useEffect)(() => {
+		if (!hydrated) return;
+		localStorage.setItem(STORE_KEY, JSON.stringify({
+			docket,
+			hearing
+		}));
+	}, [
+		docket,
+		hearing,
+		hydrated
+	]);
+	const desks = (0, import_react.useMemo)(() => {
+		return {
+			ceo: deskFor("ceo", docket),
+			cto: deskFor("cto", docket),
+			cfo: deskFor("cfo", docket),
+			security: deskFor("security", docket),
+			legal: deskFor("legal", docket)
+		};
+	}, [docket]);
+	const currentPrint = fingerprint(docket);
+	const stale = OFFICERS.some((officer) => hearing.slots[officer.id].state === "ready") && hearing.fingerprint !== currentPrint;
+	const reading = OFFICERS.some((officer) => hearing.slots[officer.id].state === "loading");
+	const sample = docket.probeNotes.includes("sample notes");
+	function patch(partial) {
+		setDocket((prev) => ({
+			...prev,
+			...partial
+		}));
+	}
+	async function onPull() {
+		setBusy("pull");
+		setPullNote("");
+		try {
+			const result = await pullRepo({ data: {
+				url: docket.githubUrl,
+				token
+			} });
+			if (!result.ok) {
+				setPullNote(result.error);
+				return;
+			}
+			patch({ code: result.code });
+			setToken("");
+			setPullNote(`Pulled ${result.files.length} file${result.files.length === 1 ? "" : "s"}. The token was not saved.`);
+			setTab("code");
+		} catch {
+			setPullNote("The pull failed before GitHub answered.");
+		} finally {
+			setBusy(null);
+		}
+	}
+	async function onProbe() {
+		setBusy("probe");
+		setProbeNote("");
+		try {
+			const result = await probeDb({ data: {
+				projectUrl,
+				anonKey
+			} });
+			if (!result.ok) {
+				setProbeNote(result.error);
+				return;
+			}
+			patch({ probeNotes: result.notes });
+			setAnonKey("");
+			setProbeNote("Exposure notes are on the docket. The key was not saved. Row values were not copied.");
+			setTab("database");
+		} catch {
+			setProbeNote("The database check failed before Supabase answered.");
+		} finally {
+			setBusy(null);
+		}
+	}
+	async function onFiles(list) {
+		if (!list?.length) return;
+		const parts = [];
+		const names = [];
+		for (const file of Array.from(list).slice(0, 40)) {
+			if (file.size > 18e4) continue;
+			const rel = file.webkitRelativePath || file.name;
+			if (rel.includes("node_modules") || rel.includes("/dist/")) continue;
+			if (!/\.(tsx?|jsx?|sql|md|json|css|html|txt|vue|prisma|mjs|cjs)$/i.test(rel) && !rel.includes(".env")) continue;
+			const text = await file.text();
+			names.push(rel);
+			parts.push(`// FILE: ${rel}\n${text.slice(0, 12e3)}`);
+		}
+		if (!parts.length) {
+			setPullNote("None of those files look like source. Drop the project folder, not node_modules.");
+			return;
+		}
+		patch({ code: parts.join("\n\n") });
+		setPullNote(`Read ${names.length} files in the browser. They upload only when you convene the board.`);
+		setTab("code");
+	}
+	async function convene() {
+		const print = fingerprint(docket);
+		const id = ++generation.current;
+		const next = idleSlots();
+		for (const officer of OFFICERS) next[officer.id] = { state: "loading" };
+		setHearing({
+			fingerprint: print,
+			slots: next
+		});
+		document.getElementById("board")?.scrollIntoView({
+			behavior: "smooth",
+			block: "start"
+		});
+		await Promise.all(OFFICERS.map(async (officer) => {
+			let slot;
+			try {
+				const result = await askOfficer({ data: {
+					role: officer.id,
+					docket
+				} });
+				slot = result.ok ? {
+					state: "ready",
+					report: result.report
+				} : {
+					state: "error",
+					message: result.error
+				};
+			} catch {
+				slot = {
+					state: "error",
+					message: "This seat did not answer."
+				};
+			}
+			if (generation.current !== id) return;
+			setHearing((prev) => ({
+				fingerprint: print,
+				slots: {
+					...prev.slots,
+					[officer.id]: slot
+				}
+			}));
+		}));
+	}
+	const banner = boardBanner(docket, desks, hearing, reading);
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+		className: "min-h-screen",
+		children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("header", {
+			className: "sticky top-0 z-10 border-b border-line bg-paper",
+			children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				className: "mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+					className: "font-display text-xl leading-none text-ink",
+					children: "Shiproom"
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+					className: "text-xs text-muted",
+					children: "Five separate readings of one Bolt app"
+				})] }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+					type: "button",
+					onClick: convene,
+					disabled: reading,
+					className: "min-h-11 rounded-sm bg-accent px-4 text-sm font-medium text-accent-fg transition-opacity duration-150 ease-out disabled:opacity-50",
+					children: reading ? "The board is reading" : "Convene the board"
+				})]
+			})
+		}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("main", {
+			className: "mx-auto grid max-w-6xl gap-8 px-4 py-8 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:items-start",
+			children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
+				className: "lg:sticky lg:top-20",
+				children: [
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+						className: "text-xs font-medium uppercase tracking-wide text-subtle",
+						children: "Docket"
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h1", {
+						className: "mt-2 font-display text-2xl leading-tight text-ink",
+						children: "What Bolt will not hand over by itself."
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+						className: "mt-3 text-sm text-muted",
+						children: "Bolt has no switch that lets an outside reviewer log into your project. You connect the codebase through GitHub or a file drop, and the database through a schema paste plus an optional anon-key check."
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "mt-4 flex flex-wrap gap-2",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+							type: "button",
+							className: "min-h-11 rounded-sm border border-line bg-elevated px-3 text-sm text-ink",
+							onClick: () => {
+								setDocket(sampleDocket());
+								setHearing({
+									fingerprint: "",
+									slots: idleSlots()
+								});
+								setTab("brief");
+								setPullNote("");
+								setProbeNote("");
+							},
+							children: "Load a flawed sample"
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+							type: "button",
+							className: "min-h-11 rounded-sm px-3 text-sm text-muted",
+							onClick: () => {
+								setDocket(emptyDocket());
+								setHearing({
+									fingerprint: "",
+									slots: idleSlots()
+								});
+								setToken("");
+								setAnonKey("");
+								setProjectUrl("");
+								setPullNote("");
+								setProbeNote("");
+								setTab("wire");
+							},
+							children: "Clear docket"
+						})]
+					}),
+					sample ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+						className: "mt-4 rounded-xl border border-line bg-wash px-4 py-3 text-sm text-ink",
+						children: "Sample docket. Pocket Pantry is fictional, with holes left on purpose. It is not your Bolt project."
+					}) : null,
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Tabs, {
+						value: tab,
+						onValueChange: setTab,
+						className: "mt-5",
+						children: [
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)(TabsList, {
+								"aria-label": "Docket sections",
+								className: "flex gap-1 overflow-x-auto border-b border-line",
+								children: [
+									["wire", "Connect"],
+									["brief", "Brief"],
+									["code", "Code"],
+									["database", "Database"],
+									["policies", "Policies"]
+								].map(([id, label]) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TabsTrigger, {
+									value: id,
+									className: "min-h-11 shrink-0 border-b-2 border-transparent px-3 text-sm text-muted data-[state=active]:border-accent data-[state=active]:text-ink",
+									children: label
+								}, id))
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)(TabsContent, {
+								value: "wire",
+								className: "pt-4",
+								children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(WireSteps, {})
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)(TabsContent, {
+								value: "brief",
+								className: "space-y-3 pt-4",
+								children: [
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Field, {
+										label: "App name",
+										value: docket.appName,
+										onChange: (appName) => patch({ appName }),
+										placeholder: "Pocket Pantry"
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Area, {
+										label: "One line",
+										value: docket.oneLiner,
+										onChange: (oneLiner) => patch({ oneLiner }),
+										placeholder: "Who it is for, and what changes for them."
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Area, {
+										label: "Audience",
+										value: docket.audience,
+										onChange: (audience) => patch({ audience }),
+										placeholder: "Adults in the US. Not children."
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Area, {
+										label: "Money",
+										value: docket.monetization,
+										onChange: (monetization) => patch({ monetization }),
+										placeholder: "Free, or $6/month. Say if refunds exist."
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Field, {
+										label: "Where you will publish",
+										value: docket.states,
+										onChange: (states) => patch({ states }),
+										placeholder: "United States"
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("fieldset", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("legend", {
+										className: "text-sm font-medium text-ink",
+										children: "What the app collects"
+									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+										className: "mt-2 grid grid-cols-2 gap-2",
+										children: COLLECT_FIELDS.map((entry) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", {
+											className: "flex min-h-11 items-center gap-2 rounded-sm border border-line bg-elevated px-3 text-sm",
+											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+												type: "checkbox",
+												checked: docket.collects[entry.key],
+												onChange: (event) => patch({ collects: {
+													...docket.collects,
+													[entry.key]: event.target.checked
+												} })
+											}), entry.label]
+										}, entry.key))
+									})] })
+								]
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)(TabsContent, {
+								value: "code",
+								className: "space-y-3 pt-4",
+								children: [
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Field, {
+										label: "GitHub repository",
+										value: docket.githubUrl,
+										onChange: (githubUrl) => patch({ githubUrl }),
+										placeholder: "https://github.com/you/your-bolt-app"
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Field, {
+										label: "Fine-grained token, private repos only",
+										value: token,
+										onChange: setToken,
+										placeholder: "Not saved. Contents: Read, this repo only.",
+										secret: true
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+										className: "flex flex-wrap gap-2",
+										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+											type: "button",
+											onClick: onPull,
+											disabled: busy === "pull",
+											className: "min-h-11 rounded-sm bg-accent px-4 text-sm font-medium text-accent-fg disabled:opacity-50",
+											children: busy === "pull" ? "Pulling" : "Pull repository"
+										}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", {
+											className: "inline-flex min-h-11 cursor-pointer items-center rounded-sm border border-line bg-elevated px-4 text-sm",
+											children: ["Drop a folder", /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+												className: "sr-only",
+												type: "file",
+												multiple: true,
+												onChange: (event) => {
+													onFiles(event.target.files);
+													event.target.value = "";
+												},
+												webkitdirectory: "",
+												directory: ""
+											})]
+										})]
+									}),
+									pullNote ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+										className: "text-sm text-muted",
+										children: pullNote
+									}) : null,
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Area, {
+										label: "Source on the docket",
+										value: docket.code,
+										onChange: (code) => patch({ code }),
+										placeholder: "// FILE: src/App.tsx\nPaste from Bolt’s code panel, or pull GitHub.",
+										tall: true
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+										className: "text-xs text-subtle",
+										children: [docket.code.length.toLocaleString(), " characters. Secrets are stripped before a model sees them."]
+									})
+								]
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)(TabsContent, {
+								value: "database",
+								className: "space-y-3 pt-4",
+								children: [
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+										className: "text-sm text-muted",
+										children: "Paste migrations and the policy query. The live check uses only the public anon key. A database password or service role key will be refused."
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Field, {
+										label: "Supabase project URL",
+										value: projectUrl,
+										onChange: setProjectUrl,
+										placeholder: "https://abcdef.supabase.co"
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Field, {
+										label: "Anon public key",
+										value: anonKey,
+										onChange: setAnonKey,
+										placeholder: "Not saved. Never the service role.",
+										secret: true
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+										type: "button",
+										onClick: onProbe,
+										disabled: busy === "probe",
+										className: "min-h-11 rounded-sm bg-accent px-4 text-sm font-medium text-accent-fg disabled:opacity-50",
+										children: busy === "probe" ? "Checking" : "Check what strangers can read"
+									}),
+									probeNote ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+										className: "text-sm text-muted",
+										children: probeNote
+									}) : null,
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Area, {
+										label: "Schema and policies",
+										value: docket.schemaSql,
+										onChange: (schemaSql) => patch({ schemaSql }),
+										placeholder: "CREATE TABLE … and the pg_policies result.",
+										tall: true
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Area, {
+										label: "Exposure notes",
+										value: docket.probeNotes,
+										onChange: (probeNotes) => patch({ probeNotes }),
+										placeholder: "Filled by the check above, or paste a description of your policies."
+									})
+								]
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)(TabsContent, {
+								value: "policies",
+								className: "space-y-3 pt-4",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+									className: "text-sm text-muted",
+									children: "Paste the privacy policy and terms the app shows today. If Bolt never wrote them, leave this empty. The legal seat treats silence as missing documents, not as a pass."
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Area, {
+									label: "Privacy policy, terms, refunds",
+									value: docket.policies,
+									onChange: (policies) => patch({ policies }),
+									placeholder: "Paste the real text. An outline is not enough to publish.",
+									tall: true
+								})]
+							})
+						]
+					})
+				]
+			}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
+				id: "board",
+				className: "scroll-mt-20",
+				children: [
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "rounded-xl border border-line bg-elevated p-4",
+						children: [
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+								className: "text-xs font-medium uppercase tracking-wide text-subtle",
+								children: "The board"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
+								className: "mt-1 font-display text-xl text-ink",
+								children: banner.title
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+								className: "mt-2 text-sm text-muted",
+								children: banner.detail
+							}),
+							stale ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+								className: "mt-3 text-sm text-fix",
+								children: "The docket changed after this hearing. Convene again before you trust it."
+							}) : null
+						]
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("ol", {
+						className: "mt-4 space-y-3",
+						children: OFFICERS.map((officer) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Seat, {
+							officerId: officer.id,
+							slot: hearing.slots[officer.id],
+							deskScore: scoreDesk(desks[officer.id]),
+							desk: desks[officer.id],
+							gaps: officer.id === "legal" ? policyGaps(docket) : null
+						}, officer.id))
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+						className: "mt-6 text-xs leading-relaxed text-subtle",
+						children: "Each seat is a separate reading. The desk lines are fixed checks and do not call a model. Security is not a penetration test. The legal seat is not a lawyer and not legal advice. Have a US attorney read anything you actually publish. GitHub tokens and Supabase keys are used for the one action you press and are not written into the docket."
+					})
+				]
+			})]
+		})]
+	});
+}
+function boardBanner(docket, desks, hearing, reading) {
+	if (reading) return {
+		title: "Five seats, reading separately.",
+		detail: "They do not share a single answer. A hold from security or legal stops a launch even if the others like the product."
+	};
+	const reports = OFFICERS.map((officer) => hearing.slots[officer.id]).filter((slot) => slot.state === "ready");
+	const hardDesk = (docket.appName.trim().length > 1 || docket.oneLiner.trim().length > 12 || docket.code.trim().length > 40 || docket.schemaSql.trim().length > 40 || docket.policies.trim().length > 40) && ["security", "legal"].some((role) => desks[role].some((entry) => entry.severity === "block"));
+	const anyBlock = reports.some((slot) => slot.state === "ready" && slot.report.verdict === "block") || hardDesk;
+	const anyFix = reports.some((slot) => slot.state === "ready" && slot.report.verdict === "fix");
+	if (reports.length === 5 && !anyBlock && !anyFix) return {
+		title: "No seat is holding the launch.",
+		detail: "That is a hearing, not a clearance. A lawyer should still read the policies, and you should rotate anything the security seat called a secret."
+	};
+	if (reports.length > 0 && anyBlock) return {
+		title: "Do not publish yet.",
+		detail: `${docket.appName || "This app"} has a hold from the desk or from a seat. Read security and the US legal seat before the others.`
+	};
+	if (reports.length > 0 && anyFix) return {
+		title: "Fix, then reconvene.",
+		detail: "Nothing is an outright hold, but at least one seat wants a change before people in the United States see it."
+	};
+	if (hardDesk) return {
+		title: "The desk would already stop a launch.",
+		detail: "Convene the board for the written opinions. Security and legal blocks do not wait on a model."
+	};
+	return {
+		title: "The seats are empty.",
+		detail: "Fill the docket from your Bolt project, then convene. The sample is a fictional app you can practice on."
+	};
+}
+function WireSteps() {
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+		className: "space-y-4",
+		children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("ol", {
+			className: "space-y-4",
+			children: [
+				{
+					n: "01",
+					title: "Codebase, from Bolt to GitHub",
+					body: "In the Bolt project, use the GitHub icon and create a repository. Bolt commits when a change builds, and the repo becomes the copy Shiproom can read. Paste https://github.com/you/repo on the Code tab and pull. Public repos need nothing else. Private repos need a fine-grained GitHub token with Contents: Read on that one repository. It is sent once and not stored."
+				},
+				{
+					n: "02",
+					title: "Or drop the files Bolt is showing you",
+					body: "If you have not connected GitHub, open Bolt’s code panel and copy the important files, or unzip an export and use Drop a folder. Include package.json, src, and supabase/migrations. Skip node_modules."
+				},
+				{
+					n: "03",
+					title: "Database, without handing over the password",
+					body: "Bolt uses its built-in database or Supabase. The database icon at the top of Bolt opens it. Supabase itself is linked once under project settings, Applications. Do not paste the database password or the service role. In the SQL editor, run the policy query below and paste the result with your CREATE TABLE or migration files."
+				},
+				{
+					n: "04",
+					title: "Optional: what a stranger can already read",
+					body: "On the Database tab, paste the Supabase URL (https://….supabase.co) and the anon public key from Project Settings → API. Shiproom asks the public API which tables return a row with no logged-in user. It keeps column names only, then forgets the key. If a table of emails comes back, security will hold the launch."
+				}
+			].map((step) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("li", {
+				className: "grid grid-cols-[2.5rem_minmax(0,1fr)] gap-3",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+					className: "font-mono text-xs text-subtle",
+					children: step.n
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", {
+					className: "text-sm font-medium text-ink",
+					children: step.title
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+					className: "mt-1 text-sm text-muted",
+					children: step.body
+				})] })]
+			}, step.n))
+		}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("pre", {
+			className: "overflow-x-auto rounded-md bg-wash p-3 font-mono text-xs leading-relaxed text-ink",
+			children: `select tablename, policyname, cmd, roles
+from pg_policies
+where schemaname = 'public';`
+		})]
+	});
+}
+function Field({ label, value, onChange, placeholder, secret }) {
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", {
+		className: "block text-sm font-medium text-ink",
+		children: [label, /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+			className: `${fieldClass} mt-1 font-normal`,
+			value,
+			placeholder,
+			type: secret ? "password" : "text",
+			autoComplete: "off",
+			onChange: (event) => onChange(event.target.value)
+		})]
+	});
+}
+function Area({ label, value, onChange, placeholder, tall }) {
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", {
+		className: "block text-sm font-medium text-ink",
+		children: [label, /* @__PURE__ */ (0, import_jsx_runtime.jsx)("textarea", {
+			className: `${fieldClass} mt-1 font-normal ${tall ? "min-h-48" : "min-h-24"}`,
+			value,
+			placeholder,
+			onChange: (event) => onChange(event.target.value)
+		})]
+	});
+}
+function Seat({ officerId, slot, desk, deskScore, gaps }) {
+	const officer = OFFICERS.find((entry) => entry.id === officerId);
+	const Icon = ICONS[officerId];
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("li", {
+		className: "rounded-xl border border-line bg-elevated p-4",
+		children: [
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				className: "flex items-start justify-between gap-3",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "flex gap-3",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Icon, {
+						className: "mt-0.5 size-4 shrink-0 text-ink",
+						strokeWidth: 1.75,
+						"aria-hidden": "true"
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+							className: "font-mono text-xs text-subtle",
+							children: officer.seat
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", {
+							className: "text-sm font-medium text-ink",
+							children: officer.title
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+							className: "mt-1 text-sm text-muted",
+							children: officer.mandate
+						})
+					] })]
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+					className: "shrink-0 text-right",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						className: "block font-mono text-xs text-subtle",
+						children: "Desk"
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						className: "font-mono text-lg tabular-nums text-ink",
+						children: deskScore
+					})]
+				})]
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("ul", {
+				className: "mt-4 space-y-2",
+				children: desk.map((entry) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("li", {
+					className: "text-sm",
+					children: [
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+							className: `font-medium ${severityClass(entry.severity)}`,
+							children: severityLabel(entry.severity)
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+							className: "text-ink",
+							children: [
+								" ",
+								entry.title,
+								". "
+							]
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+							className: "text-muted",
+							children: entry.detail
+						})
+					]
+				}, entry.title))
+			}),
+			gaps ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("ul", {
+				className: "mt-4 grid gap-2 sm:grid-cols-2",
+				children: gaps.map((gap) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", {
+					className: "rounded-sm bg-wash px-3 py-2",
+					children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+						className: "text-sm text-ink",
+						children: [
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+								className: gap.status === "present" ? "text-ship" : gap.status === "thin" ? "text-fix" : "text-block",
+								children: gap.status === "present" ? "Present" : gap.status === "thin" ? "Thin" : "Missing"
+							}),
+							" ",
+							gap.name
+						]
+					})
+				}, gap.name))
+			}) : null,
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				className: "mt-4 border-t border-line pt-4",
+				children: [
+					slot.state === "idle" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+						className: "text-sm text-subtle",
+						children: "Not convened."
+					}) : null,
+					slot.state === "loading" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+						className: "pending-label text-sm text-muted",
+						children: "Reading the docket…"
+					}) : null,
+					slot.state === "error" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+						className: "text-sm text-block",
+						children: slot.message
+					}) : null,
+					slot.state === "ready" ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "seat-in",
+						children: [
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+								className: `text-sm font-medium ${verdictClass(slot.report.verdict)}`,
+								children: [verdictLabel(slot.report.verdict), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "ml-2 font-mono tabular-nums text-ink",
+									children: slot.report.score
+								})]
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+								className: "mt-1 text-sm font-medium text-ink",
+								children: slot.report.headline
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+								className: "mt-2 text-sm text-muted",
+								children: slot.report.summary
+							}),
+							slot.report.findings.length ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("ul", {
+								className: "mt-3 space-y-3",
+								children: slot.report.findings.map((finding) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("li", { children: [
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+										className: "text-sm text-ink",
+										children: [
+											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+												className: `font-medium ${severityClass(finding.severity)}`,
+												children: severityLabel(finding.severity)
+											}),
+											" ",
+											finding.title
+										]
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+										className: "text-sm text-muted",
+										children: finding.detail
+									}),
+									finding.fix ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+										className: "text-sm text-ink",
+										children: ["Do this: ", finding.fix]
+									}) : null
+								] }, finding.title))
+							}) : null
+						]
+					}) : null
+				]
+			})
+		]
+	});
+}
+var SplitComponent = ShiproomApp;
+//#endregion
+export { SplitComponent as component };

@@ -1,0 +1,38 @@
+{
+  "url": "http://127.0.0.1:8081/",
+  "viewports": {
+    "desktop": {
+      "width": 1280,
+      "height": 800,
+      "status": 200,
+      "title": "Shiproom",
+      "hasCanvas": false,
+      "bodyTextLen": 4680,
+      "bodyTextHash": "c4bc5877eb5e01a8e43734045ad50e0c6fa2c10c373de316f916dbf9ab84bb7f",
+      "bodyTextPrefix": "Shiproom Five separate readings of one Bolt app Convene the boar",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/app-builder-built.png"
+    },
+    "mobile": {
+      "width": 390,
+      "height": 844,
+      "status": 200,
+      "title": "Shiproom",
+      "hasCanvas": false,
+      "bodyTextLen": 4680,
+      "bodyTextHash": "c4bc5877eb5e01a8e43734045ad50e0c6fa2c10c373de316f916dbf9ab84bb7f",
+      "bodyTextPrefix": "Shiproom Five separate readings of one Bolt app Convene the boar",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/app-builder-built-mobile.png"
+    }
+  },
+  "brandWarnings": [],
+  "authWarnings": [],
+  "verdictFile": "/workspace/screenshots/app-builder-built.json",
+  "divergesFromBaseline": false,
+  "baselineReasons": []
+}
