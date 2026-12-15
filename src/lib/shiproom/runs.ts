@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getSql } from "@/lib/db";
-import { parseDocket } from "@/lib/shiproom/api";
+import { parseDocket } from "@/lib/shiproom/review-core";
+import { reviewOfficerCore } from "@/lib/shiproom/review-core";
 import {
   ROLE_IDS,
   type Docket,
@@ -151,3 +152,56 @@ export const deleteRun = createServerFn({ method: "POST" })
       return { ok: false, error: "The hearing could not be deleted." };
     }
   });
+
+/**
+ * True when an autopilot run happened within the last `intervalMs`. Called by
+ * the scheduled background trigger so it can decide whether to convene.
+ */
+export const autopilotTick = createServerFn({ method: "POST" })
+  .validator((input: unknown) => {
+    if (!input || typeof input !== "object") throw new Error("Invalid request");
+    const key = String((input as Record<string, unknown>).key ?? "");
+    const expected = process.env.AUTOPILOT_KEY;
+    if (!expected || key !== expected) throw new Error("Unauthorized");
+    const intervalMs = Number((input as Record<string, unknown>).intervalMs);
+    return { intervalMs: Number.isFinite(intervalMs) && intervalMs > 0 ? intervalMs : 6 * 60 * 60 * 1000 };
+  })
+  .handler(async ({ data }): Promise<{ ok: true; convened: boolean; reason: string } | { ok: false; error: string }> => {
+    try {
+      const sql = await getSql();
+      const rows = await sql.query<{ created_at: string; docket: string }>(
+        "select created_at, docket from board_runs where trigger = 'auto' order by created_at desc limit 1",
+      );
+      const last = rows[0];
+      if (last && Date.now() - new Date(last.created_at).getTime() < data.intervalMs) {
+        return { ok: true, convened: false, reason: "not due" };
+      }
+      if (!last) {
+        // No docket on file yet — nothing to review in the background.
+        return { ok: true, convened: false, reason: "no docket" };
+      }
+      const docket = parseDocket(typeof last.docket === "string" ? JSON.parse(last.docket) : last.docket);
+      const apiKey = process.env.XAI_API_KEY;
+      if (!apiKey) return { ok: false, error: "The officers are unavailable in this environment." };
+      const settled = await Promise.all(
+        ROLE_IDS.map(async (role) => {
+          try {
+            const result = await reviewOfficerCore(role, docket, apiKey);
+            return result.ok ? result.report : null;
+          } catch {
+            return null;
+          }
+        }),
+      );
+      const reports = settled.filter((report): report is OfficerReport => report !== null);
+      if (!reports.length) return { ok: false, error: "No seat answered." };
+      await sql.query(
+        "insert into board_runs (trigger, fingerprint, app_name, docket, reports) values ($1, $2, $3, $4, $5)",
+        ["auto", `auto-${Date.now()}`, docket.appName, JSON.stringify(docket), JSON.stringify(reports)],
+      );
+      return { ok: true, convened: true, reason: "convened" };
+    } catch {
+      return { ok: false, error: "The background hearing failed." };
+    }
+  });
+

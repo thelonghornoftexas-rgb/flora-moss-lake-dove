@@ -1,13 +1,11 @@
 import { o as __toESM } from "../_runtime.mjs";
 import { a as require_jsx_runtime, o as require_react } from "../_libs/@radix-ui/react-collection+[...].mjs";
 import { H as isRedirect, y as useRouter } from "../_libs/@tanstack/react-router+[...].mjs";
-import { t as createServerFn } from "./ssr.mjs";
-import { i as scoreDesk, n as fingerprint, r as policyGaps, t as deskFor } from "./desk-DEjrL2Yz.mjs";
-import { r as emptyDocket, t as COLLECT_FIELDS } from "./types-BNxEh3nU.mjs";
+import { n as TSS_SERVER_FUNCTION, r as getServerFnById, t as createServerFn } from "./ssr.mjs";
+import { a as fingerprint, i as emptyDocket, l as scoreDesk, n as ROLE_IDS, o as parseDocket, r as deskFor, s as policyGaps, t as COLLECT_FIELDS } from "./types-BCiczoft.mjs";
 import { a as Cpu, i as Landmark, n as Shield, o as Compass, r as Scale } from "../_libs/lucide-react.mjs";
-import { a as reviewOfficer, i as pullGithubRepo, n as parseDocket, r as probeSupabase, t as createSsrRpc } from "./api-BemVX7M_.mjs";
 import { i as TabsTrigger, n as TabsContent, r as TabsList, t as Tabs } from "../_libs/radix-ui__react-tabs.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/routes-BzUvIKXX.js
+//#region node_modules/.nitro/vite/services/ssr/assets/routes-BvwlKPoS.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 function useServerFn(serverFn) {
@@ -26,6 +24,53 @@ function useServerFn(serverFn) {
 		}
 	}, [router, serverFn]);
 }
+var createSsrRpc = (functionId) => {
+	const url = "/_serverFn/" + functionId;
+	const serverFnMeta = { id: functionId };
+	const fn = async (...args) => {
+		return (await getServerFnById(functionId, { origin: "server" }))(...args);
+	};
+	return Object.assign(fn, {
+		url,
+		serverFnMeta,
+		[TSS_SERVER_FUNCTION]: true
+	});
+};
+function clip(value, max) {
+	return String(value ?? "").slice(0, max);
+}
+function isRole(value) {
+	return ROLE_IDS.includes(value);
+}
+var pullGithubRepo = createServerFn({ method: "POST" }).validator((input) => {
+	if (!input || typeof input !== "object") throw new Error("Invalid request");
+	const src = input;
+	const url = clip(src.url, 300).trim();
+	const token = clip(src.token, 280).trim();
+	if (!url) throw new Error("Paste the GitHub URL Bolt synced to");
+	return {
+		url,
+		token
+	};
+}).handler(createSsrRpc("47bdea0080cee0e27cbcac788399e6b0f00ff3b34d3b2a659bb8824c36c0b433"));
+var probeSupabase = createServerFn({ method: "POST" }).validator((input) => {
+	if (!input || typeof input !== "object") throw new Error("Invalid request");
+	const src = input;
+	return {
+		projectUrl: clip(src.projectUrl, 200).trim(),
+		anonKey: clip(src.anonKey, 2e3).trim()
+	};
+}).handler(createSsrRpc("049f5eb1d880ada0d3fe547c314bb7ab92aa682a60708c4a5be23b08ae28fa30"));
+var reviewOfficer = createServerFn({ method: "POST" }).validator((input) => {
+	if (!input || typeof input !== "object") throw new Error("Invalid request");
+	const src = input;
+	const role = clip(src.role, 20);
+	if (!isRole(role)) throw new Error("Unknown seat");
+	return {
+		role,
+		docket: parseDocket(src.docket)
+	};
+}).handler(createSsrRpc("48517660cc96c615469c5756c25a6d990ed1920c40e134dca4e5d34157dce0eb"));
 var saveRun = createServerFn({ method: "POST" }).validator((input) => {
 	if (!input || typeof input !== "object") throw new Error("Invalid request");
 	const src = input;
@@ -52,6 +97,14 @@ var deleteRun = createServerFn({ method: "POST" }).validator((input) => {
 	if (!Number.isInteger(id) || id < 1) throw new Error("Invalid run id");
 	return { id };
 }).handler(createSsrRpc("d03f9b4a35007c8a219feff3a040f7266a2ce0720e99a3f2adf1e702dee9ef2f"));
+createServerFn({ method: "POST" }).validator((input) => {
+	if (!input || typeof input !== "object") throw new Error("Invalid request");
+	const key = String(input.key ?? "");
+	const expected = process.env.AUTOPILOT_KEY;
+	if (!expected || key !== expected) throw new Error("Unauthorized");
+	const intervalMs = Number(input.intervalMs);
+	return { intervalMs: Number.isFinite(intervalMs) && intervalMs > 0 ? intervalMs : 216e5 };
+}).handler(createSsrRpc("6e21c55f7f8302c14caa678a86a65bfd8445713115c82ee82a4fa889a958b131"));
 var OFFICERS = [
 	{
 		id: "ceo",

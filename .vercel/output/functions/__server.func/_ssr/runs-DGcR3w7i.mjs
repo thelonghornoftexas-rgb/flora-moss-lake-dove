@@ -1,8 +1,7 @@
 import { t as createServerFn } from "./ssr.mjs";
 import { t as createServerRpc } from "./createServerRpc-A6pJPYTF.mjs";
-import { n as ROLE_IDS } from "./types-BNxEh3nU.mjs";
-import { n as parseDocket } from "./api-BemVX7M_.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/runs-XGv7tah7.js
+import { c as reviewOfficerCore, n as ROLE_IDS, o as parseDocket } from "./types-BCiczoft.mjs";
+//#region node_modules/.nitro/vite/services/ssr/assets/runs-DGcR3w7i.js
 var _001_board_runs_default = "create table if not exists board_runs (\n  id serial primary key,\n  created_at timestamptz not null default now(),\n  trigger text not null default 'manual',\n  fingerprint text not null default '',\n  app_name text not null default '',\n  docket jsonb not null,\n  reports jsonb not null default '[]'::jsonb\n);\n";
 /**
 * Migration bookkeeping shared by the two appliers — `scripts/migrate.mjs`
@@ -315,5 +314,68 @@ var deleteRun = createServerFn({ method: "POST" }).validator((input) => {
 		};
 	}
 });
+var autopilotTick_createServerFn_handler = createServerRpc({
+	id: "6e21c55f7f8302c14caa678a86a65bfd8445713115c82ee82a4fa889a958b131",
+	name: "autopilotTick",
+	filename: "src/lib/shiproom/runs.ts"
+}, (opts) => autopilotTick.__executeServer(opts));
+var autopilotTick = createServerFn({ method: "POST" }).validator((input) => {
+	if (!input || typeof input !== "object") throw new Error("Invalid request");
+	const key = String(input.key ?? "");
+	const expected = process.env.AUTOPILOT_KEY;
+	if (!expected || key !== expected) throw new Error("Unauthorized");
+	const intervalMs = Number(input.intervalMs);
+	return { intervalMs: Number.isFinite(intervalMs) && intervalMs > 0 ? intervalMs : 216e5 };
+}).handler(autopilotTick_createServerFn_handler, async ({ data }) => {
+	try {
+		const sql = await getSql();
+		const last = (await sql.query("select created_at, docket from board_runs where trigger = 'auto' order by created_at desc limit 1"))[0];
+		if (last && Date.now() - new Date(last.created_at).getTime() < data.intervalMs) return {
+			ok: true,
+			convened: false,
+			reason: "not due"
+		};
+		if (!last) return {
+			ok: true,
+			convened: false,
+			reason: "no docket"
+		};
+		const docket = parseDocket(typeof last.docket === "string" ? JSON.parse(last.docket) : last.docket);
+		const apiKey = process.env.XAI_API_KEY;
+		if (!apiKey) return {
+			ok: false,
+			error: "The officers are unavailable in this environment."
+		};
+		const reports = (await Promise.all(ROLE_IDS.map(async (role) => {
+			try {
+				const result = await reviewOfficerCore(role, docket, apiKey);
+				return result.ok ? result.report : null;
+			} catch {
+				return null;
+			}
+		}))).filter((report) => report !== null);
+		if (!reports.length) return {
+			ok: false,
+			error: "No seat answered."
+		};
+		await sql.query("insert into board_runs (trigger, fingerprint, app_name, docket, reports) values ($1, $2, $3, $4, $5)", [
+			"auto",
+			`auto-${Date.now()}`,
+			docket.appName,
+			JSON.stringify(docket),
+			JSON.stringify(reports)
+		]);
+		return {
+			ok: true,
+			convened: true,
+			reason: "convened"
+		};
+	} catch {
+		return {
+			ok: false,
+			error: "The background hearing failed."
+		};
+	}
+});
 //#endregion
-export { deleteRun_createServerFn_handler, getRun_createServerFn_handler, listRuns_createServerFn_handler, saveRun_createServerFn_handler };
+export { autopilotTick_createServerFn_handler, deleteRun_createServerFn_handler, getRun_createServerFn_handler, listRuns_createServerFn_handler, saveRun_createServerFn_handler };

@@ -1,50 +1,7 @@
 import { t as createServerFn } from "./ssr.mjs";
 import { t as createServerRpc } from "./createServerRpc-A6pJPYTF.mjs";
-import { t as deskFor } from "./desk-DEjrL2Yz.mjs";
-import { n as ROLE_IDS } from "./types-BNxEh3nU.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/api-BHQYX14d.js
-var RULES = [
-	{
-		name: "GitHub token",
-		re: /\b(?:ghp_|github_pat_|gho_|ghu_|ghs_)[A-Za-z0-9_]{12,}\b/g
-	},
-	{
-		name: "Stripe secret",
-		re: /\b(?:sk|rk)[_-](?:live|test)[_-][A-Za-z0-9]+\b/g
-	},
-	{
-		name: "Stripe webhook secret",
-		re: /\bwhsec_[A-Za-z0-9]+\b/g
-	},
-	{
-		name: "model API key",
-		re: /\bsk-[A-Za-z0-9]{16,}\b/g
-	},
-	{
-		name: "AWS access key",
-		re: /\bAKIA[0-9A-Z]{16}\b/g
-	},
-	{
-		name: "JWT",
-		re: /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{8,}\b/g
-	},
-	{
-		name: "assigned secret",
-		re: /((?:password|passwd|secret|api[_-]?key|service[_-]?role(?:[_-]?key)?)\s*[:=]\s*)(['"])[^'"]{6,}\2/gi
-	}
-];
-function redactSecrets(input) {
-	const hits = /* @__PURE__ */ new Set();
-	let text = input;
-	for (const rule of RULES) text = text.replace(rule.re, () => {
-		hits.add(rule.name);
-		return `[redacted ${rule.name}]`;
-	});
-	return {
-		text,
-		hits: [...hits]
-	};
-}
+import { c as reviewOfficerCore, n as ROLE_IDS, o as parseDocket } from "./types-BCiczoft.mjs";
+//#region node_modules/.nitro/vite/services/ssr/assets/api-auD32-fF.js
 var stamps = [];
 function spendSlot(limit) {
 	const now = Date.now();
@@ -55,38 +12,6 @@ function spendSlot(limit) {
 }
 function clip(value, max) {
 	return String(value ?? "").slice(0, max);
-}
-function flagBag(value) {
-	const src = value && typeof value === "object" ? value : {};
-	const on = (key) => src[key] === true;
-	return {
-		account: on("account"),
-		email: on("email"),
-		payments: on("payments"),
-		location: on("location"),
-		health: on("health"),
-		children: on("children"),
-		userContent: on("userContent"),
-		ads: on("ads"),
-		ai: on("ai")
-	};
-}
-function parseDocket(value) {
-	if (!value || typeof value !== "object") throw new Error("Missing docket");
-	const src = value;
-	return {
-		appName: clip(src.appName, 120),
-		oneLiner: clip(src.oneLiner, 500),
-		audience: clip(src.audience, 500),
-		monetization: clip(src.monetization, 800),
-		states: clip(src.states, 240),
-		collects: flagBag(src.collects),
-		code: clip(src.code, 28e3),
-		schemaSql: clip(src.schemaSql, 14e3),
-		policies: clip(src.policies, 14e3),
-		probeNotes: clip(src.probeNotes, 8e3),
-		githubUrl: clip(src.githubUrl, 300)
-	};
 }
 function isRole(value) {
 	return ROLE_IDS.includes(value);
@@ -378,73 +303,6 @@ var probeSupabase = createServerFn({ method: "POST" }).validator((input) => {
 		notes: lines.join("\n")
 	};
 });
-var SEAT_BRIEF = {
-	ceo: "You are only the chief executive. Judge whether a stranger understands the product, who it is for, and why it deserves to be published. Ignore statutes and exploit details except where they destroy trust in the product.",
-	cto: "You are only the chief technology officer. Judge the Bolt codebase: structure, auth boundaries, schema drift, error handling, and whether it survives past the happy path. Bolt apps are usually Vite + React with Supabase or Bolt Database.",
-	cfo: "You are only the chief financial officer. Judge runtime cost and the pricing story. Bolt’s subscription is the builder’s cost. Supabase, hosting, Stripe, and model APIs are the app’s cost. Do not invent dollar amounts. If monetization is blank, you cannot return ship.",
-	security: "You are only the security checker. Hunt leaked secrets, a service role in client code, missing row level security, tables the exposure notes say an anonymous caller can read, XSS, and auth bypass. Trust exposure notes over guesses. A redaction hit means a secret-shaped string was removed before you saw the text — the secret was present.",
-	legal: "You are only the US legal advisor. You are not a law firm and this is not legal advice; say that in one short clause in the summary. Judge only the policy text on the docket plus the collection toggles. If the policy text is missing or tiny, verdict is block. List the documents they still need. Do not draft a fake finished policy they could paste and ship."
-};
-function packet(role, docket, redactionHits) {
-	const collects = Object.entries(docket.collects).filter(([, on]) => on).map(([key]) => key).join(", ");
-	const desk = deskFor(role, docket).map((entry) => `- [${entry.severity}] ${entry.title}: ${entry.detail}`).join("\n");
-	const focus = role === "ceo" ? `Pitch:\n${docket.oneLiner}\n\nAudience:\n${docket.audience}\n\nMoney note:\n${docket.monetization}\n\nCode excerpt:\n${docket.code.slice(0, 4e3)}` : role === "cto" ? `Code:\n${docket.code.slice(0, 14e3)}\n\nSchema:\n${docket.schemaSql.slice(0, 6e3)}` : role === "cfo" ? `Money:\n${docket.monetization}\n\nDependencies and code excerpt:\n${docket.code.slice(0, 6e3)}\n\nPolicies excerpt:\n${docket.policies.slice(0, 2e3)}` : role === "security" ? `Code:\n${docket.code.slice(0, 12e3)}\n\nSchema:\n${docket.schemaSql.slice(0, 8e3)}\n\nExposure notes:\n${docket.probeNotes.slice(0, 6e3)}\n\nRedaction hits: ${redactionHits.join(", ") || "none"}` : `Policy text:\n${docket.policies.slice(0, 12e3)}\n\nCode mentions of policy pages:\n${docket.code.slice(0, 3e3)}`;
-	return [
-		`Product: ${docket.appName || "(unnamed)"}`,
-		`Where it will be published: ${docket.states || "United States"}`,
-		`Collects: ${collects || "none marked"}`,
-		`GitHub: ${docket.githubUrl || "(not connected)"}`,
-		"",
-		"Clerk desk check (you may sharpen these, but do not ignore a block without saying why the evidence is wrong):",
-		desk || "- none",
-		"",
-		focus
-	].join("\n");
-}
-function asSeverity(value) {
-	return value === "block" || value === "warn" || value === "note" ? value : "note";
-}
-function asVerdict(value) {
-	return value === "ship" || value === "fix" || value === "block" ? value : "fix";
-}
-function parseReport(raw, role) {
-	const start = raw.indexOf("{");
-	const end = raw.lastIndexOf("}");
-	if (start < 0 || end <= start) return null;
-	let parsed;
-	try {
-		parsed = JSON.parse(raw.slice(start, end + 1));
-	} catch {
-		return null;
-	}
-	if (!parsed || typeof parsed !== "object") return null;
-	const src = parsed;
-	const findingsIn = Array.isArray(src.findings) ? src.findings : [];
-	const findings = [];
-	for (const entry of findingsIn.slice(0, 5)) {
-		if (!entry || typeof entry !== "object") continue;
-		const row = entry;
-		const title = clip(row.title, 140).trim();
-		if (!title) continue;
-		findings.push({
-			severity: asSeverity(row.severity),
-			title,
-			detail: clip(row.detail, 500).trim(),
-			fix: clip(row.fix, 400).trim()
-		});
-	}
-	let verdict = asVerdict(src.verdict);
-	if (findings.some((finding) => finding.severity === "block") && verdict === "ship") verdict = "block";
-	const scoreNum = Number(src.score);
-	return {
-		role,
-		verdict,
-		score: Number.isFinite(scoreNum) ? Math.max(0, Math.min(100, Math.round(scoreNum))) : verdict === "ship" ? 80 : verdict === "block" ? 25 : 55,
-		headline: clip(src.headline, 220).trim() || "No headline returned.",
-		summary: clip(src.summary, 900).trim() || "No summary returned.",
-		findings
-	};
-}
 var reviewOfficer_createServerFn_handler = createServerRpc({
 	id: "48517660cc96c615469c5756c25a6d990ed1920c40e134dca4e5d34157dce0eb",
 	name: "reviewOfficer",
@@ -469,71 +327,7 @@ var reviewOfficer = createServerFn({ method: "POST" }).validator((input) => {
 		ok: false,
 		error: "The officers are unavailable in this environment. The desk check above still stands."
 	};
-	const redactedCode = redactSecrets(data.docket.code);
-	const redactedSql = redactSecrets(data.docket.schemaSql);
-	const redactedPolicies = redactSecrets(data.docket.policies);
-	const hits = [.../* @__PURE__ */ new Set([
-		...redactedCode.hits,
-		...redactedSql.hits,
-		...redactedPolicies.hits
-	])];
-	const docket = {
-		...data.docket,
-		code: redactedCode.text,
-		schemaSql: redactedSql.text,
-		policies: redactedPolicies.text
-	};
-	const body = {
-		model: "grok-4.5",
-		temperature: .2,
-		max_tokens: 900,
-		messages: [{
-			role: "system",
-			content: `${SEAT_BRIEF[data.role]} Speak in plain sentences. Cite file names only if they appear. Do not invent files, statutes’ dollar thresholds, or prices. Return one JSON object and nothing else, with keys verdict (ship|fix|block), score (0-100), headline, summary, findings (max 5 of {severity: block|warn|note, title, detail, fix}).`
-		}, {
-			role: "user",
-			content: packet(data.role, docket, hits)
-		}]
-	};
-	let res;
-	try {
-		res = await fetch("https://api.x.ai/v1/chat/completions", {
-			method: "POST",
-			headers: {
-				"Content-Type": "application/json",
-				Authorization: `Bearer ${apiKey}`
-			},
-			body: JSON.stringify(body),
-			signal: AbortSignal.timeout(45e3)
-		});
-	} catch {
-		return {
-			ok: false,
-			error: "The officer did not answer in time. Convene again."
-		};
-	}
-	if (!res.ok) {
-		let message = `The officer could not be reached (${res.status}). The desk check still stands.`;
-		try {
-			const errBody = await res.json();
-			const code = errBody.code ?? "";
-			const detail = errBody.error ?? "";
-			if (code.includes("spending-limit") || /credit|quota/i.test(detail)) message = "This seat cannot write an opinion because the model quota is used up. The desk check above still stands.";
-		} catch {}
-		return {
-			ok: false,
-			error: message
-		};
-	}
-	const report = parseReport((await res.json()).choices?.[0]?.message?.content ?? "", data.role);
-	if (!report) return {
-		ok: false,
-		error: "The officer answered in a form Shiproom could not read. Convene again."
-	};
-	return {
-		ok: true,
-		report
-	};
+	return reviewOfficerCore(data.role, data.docket, apiKey);
 });
 //#endregion
 export { probeSupabase_createServerFn_handler, pullGithubRepo_createServerFn_handler, reviewOfficer_createServerFn_handler };
