@@ -1,14 +1,8 @@
-import { n as TSS_SERVER_FUNCTION, t as createServerFn } from "./ssr.mjs";
-import { n as ROLE_IDS, r as deskFor } from "./types-D9hSK4TU.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/api-DG7YvuQ4.js
-var createServerRpc = (serverFnMeta, splitImportFn) => {
-	const url = "/_serverFn/" + serverFnMeta.id;
-	return Object.assign(splitImportFn, {
-		url,
-		serverFnMeta,
-		[TSS_SERVER_FUNCTION]: true
-	});
-};
+import { t as createServerFn } from "./ssr.mjs";
+import { t as createServerRpc } from "./createServerRpc-A6pJPYTF.mjs";
+import { t as deskFor } from "./desk-DEjrL2Yz.mjs";
+import { n as ROLE_IDS } from "./types-BNxEh3nU.mjs";
+//#region node_modules/.nitro/vite/services/ssr/assets/api-BHQYX14d.js
 var RULES = [
 	{
 		name: "GitHub token",

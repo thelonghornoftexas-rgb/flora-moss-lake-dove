@@ -1,11 +1,13 @@
-import { i as __toESM } from "../_runtime.mjs";
+import { o as __toESM } from "../_runtime.mjs";
 import { a as require_jsx_runtime, o as require_react } from "../_libs/@radix-ui/react-collection+[...].mjs";
 import { H as isRedirect, y as useRouter } from "../_libs/@tanstack/react-router+[...].mjs";
-import { n as TSS_SERVER_FUNCTION, r as getServerFnById, t as createServerFn } from "./ssr.mjs";
-import { a as fingerprint, i as emptyDocket, n as ROLE_IDS, o as policyGaps, r as deskFor, s as scoreDesk, t as COLLECT_FIELDS } from "./types-D9hSK4TU.mjs";
+import { t as createServerFn } from "./ssr.mjs";
+import { i as scoreDesk, n as fingerprint, r as policyGaps, t as deskFor } from "./desk-DEjrL2Yz.mjs";
+import { r as emptyDocket, t as COLLECT_FIELDS } from "./types-BNxEh3nU.mjs";
 import { a as Cpu, i as Landmark, n as Shield, o as Compass, r as Scale } from "../_libs/lucide-react.mjs";
+import { a as reviewOfficer, i as pullGithubRepo, n as parseDocket, r as probeSupabase, t as createSsrRpc } from "./api-BemVX7M_.mjs";
 import { i as TabsTrigger, n as TabsContent, r as TabsList, t as Tabs } from "../_libs/radix-ui__react-tabs.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/routes-C-w-Y8jI.js
+//#region node_modules/.nitro/vite/services/ssr/assets/routes-BzUvIKXX.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 function useServerFn(serverFn) {
@@ -24,85 +26,32 @@ function useServerFn(serverFn) {
 		}
 	}, [router, serverFn]);
 }
-var createSsrRpc = (functionId) => {
-	const url = "/_serverFn/" + functionId;
-	const serverFnMeta = { id: functionId };
-	const fn = async (...args) => {
-		return (await getServerFnById(functionId, { origin: "server" }))(...args);
-	};
-	return Object.assign(fn, {
-		url,
-		serverFnMeta,
-		[TSS_SERVER_FUNCTION]: true
-	});
-};
-function clip(value, max) {
-	return String(value ?? "").slice(0, max);
-}
-function flagBag(value) {
-	const src = value && typeof value === "object" ? value : {};
-	const on = (key) => src[key] === true;
-	return {
-		account: on("account"),
-		email: on("email"),
-		payments: on("payments"),
-		location: on("location"),
-		health: on("health"),
-		children: on("children"),
-		userContent: on("userContent"),
-		ads: on("ads"),
-		ai: on("ai")
-	};
-}
-function parseDocket(value) {
-	if (!value || typeof value !== "object") throw new Error("Missing docket");
-	const src = value;
-	return {
-		appName: clip(src.appName, 120),
-		oneLiner: clip(src.oneLiner, 500),
-		audience: clip(src.audience, 500),
-		monetization: clip(src.monetization, 800),
-		states: clip(src.states, 240),
-		collects: flagBag(src.collects),
-		code: clip(src.code, 28e3),
-		schemaSql: clip(src.schemaSql, 14e3),
-		policies: clip(src.policies, 14e3),
-		probeNotes: clip(src.probeNotes, 8e3),
-		githubUrl: clip(src.githubUrl, 300)
-	};
-}
-function isRole(value) {
-	return ROLE_IDS.includes(value);
-}
-var pullGithubRepo = createServerFn({ method: "POST" }).validator((input) => {
+var saveRun = createServerFn({ method: "POST" }).validator((input) => {
 	if (!input || typeof input !== "object") throw new Error("Invalid request");
 	const src = input;
-	const url = clip(src.url, 300).trim();
-	const token = clip(src.token, 280).trim();
-	if (!url) throw new Error("Paste the GitHub URL Bolt synced to");
+	const trigger = src.trigger === "auto" ? "auto" : "manual";
+	const fingerprint = String(src.fingerprint ?? "").slice(0, 200);
+	if (!fingerprint) throw new Error("Missing fingerprint");
 	return {
-		url,
-		token
+		trigger,
+		fingerprint,
+		docket: parseDocket(src.docket),
+		reports: src.reports
 	};
-}).handler(createSsrRpc("47bdea0080cee0e27cbcac788399e6b0f00ff3b34d3b2a659bb8824c36c0b433"));
-var probeSupabase = createServerFn({ method: "POST" }).validator((input) => {
+}).handler(createSsrRpc("fdf0abe51d5311c7fe361f1ac0cf44d513b50d92f1506fdbebe6ac657d9616b2"));
+var listRuns = createServerFn({ method: "POST" }).handler(createSsrRpc("f41019b64cdf1ec6de0e3fb00a0f70d2fd1484741860bf96588ca3f4553a03db"));
+var getRun = createServerFn({ method: "POST" }).validator((input) => {
 	if (!input || typeof input !== "object") throw new Error("Invalid request");
-	const src = input;
-	return {
-		projectUrl: clip(src.projectUrl, 200).trim(),
-		anonKey: clip(src.anonKey, 2e3).trim()
-	};
-}).handler(createSsrRpc("049f5eb1d880ada0d3fe547c314bb7ab92aa682a60708c4a5be23b08ae28fa30"));
-var reviewOfficer = createServerFn({ method: "POST" }).validator((input) => {
+	const id = Number(input.id);
+	if (!Number.isInteger(id) || id < 1) throw new Error("Invalid run id");
+	return { id };
+}).handler(createSsrRpc("127709afc3ddd73069ea6a2181fae3ee0394898fb6f8726698c33ee84a5b5540"));
+var deleteRun = createServerFn({ method: "POST" }).validator((input) => {
 	if (!input || typeof input !== "object") throw new Error("Invalid request");
-	const src = input;
-	const role = clip(src.role, 20);
-	if (!isRole(role)) throw new Error("Unknown seat");
-	return {
-		role,
-		docket: parseDocket(src.docket)
-	};
-}).handler(createSsrRpc("48517660cc96c615469c5756c25a6d990ed1920c40e134dca4e5d34157dce0eb"));
+	const id = Number(input.id);
+	if (!Number.isInteger(id) || id < 1) throw new Error("Invalid run id");
+	return { id };
+}).handler(createSsrRpc("d03f9b4a35007c8a219feff3a040f7266a2ce0720e99a3f2adf1e702dee9ef2f"));
 var OFFICERS = [
 	{
 		id: "ceo",
@@ -219,6 +168,8 @@ export function Ideas() {
 	return docket;
 }
 var STORE_KEY = "shiproom-docket-v1";
+var AUTOPILOT_KEY = "shiproom-autopilot-v1";
+var AUTOPILOT_INTERVAL_MS = 216e5;
 var ICONS = {
 	ceo: Compass,
 	cto: Cpu,
@@ -260,6 +211,10 @@ function ShiproomApp() {
 	const pullRepo = useServerFn(pullGithubRepo);
 	const probeDb = useServerFn(probeSupabase);
 	const askOfficer = useServerFn(reviewOfficer);
+	const writeRun = useServerFn(saveRun);
+	const readRuns = useServerFn(listRuns);
+	const readRun = useServerFn(getRun);
+	const dropRun = useServerFn(deleteRun);
 	const [docket, setDocket] = (0, import_react.useState)(emptyDocket);
 	const [hydrated, setHydrated] = (0, import_react.useState)(false);
 	const [tab, setTab] = (0, import_react.useState)("wire");
@@ -273,7 +228,11 @@ function ShiproomApp() {
 		fingerprint: "",
 		slots: idleSlots()
 	});
+	const [history, setHistory] = (0, import_react.useState)([]);
+	const [historyNote, setHistoryNote] = (0, import_react.useState)("");
+	const [autopilot, setAutopilot] = (0, import_react.useState)(false);
 	const generation = (0, import_react.useRef)(0);
+	const conveneRef = (0, import_react.useRef)(() => {});
 	(0, import_react.useEffect)(() => {
 		try {
 			const raw = localStorage.getItem(STORE_KEY);
@@ -301,6 +260,48 @@ function ShiproomApp() {
 	}, [
 		docket,
 		hearing,
+		hydrated
+	]);
+	(0, import_react.useEffect)(() => {
+		try {
+			setAutopilot(localStorage.getItem(AUTOPILOT_KEY) === "on");
+		} catch {}
+	}, []);
+	(0, import_react.useEffect)(() => {
+		if (!autopilot) return;
+		const tick = () => {
+			conveneRef.current();
+		};
+		const id = window.setInterval(tick, AUTOPILOT_INTERVAL_MS);
+		return () => window.clearInterval(id);
+	}, [autopilot]);
+	const refreshHistory = (0, import_react.useMemo)(() => {
+		return async () => {
+			try {
+				const result = await readRuns();
+				if (result.ok) {
+					setHistory(result.runs);
+					setHistoryNote("");
+				} else setHistoryNote(result.error);
+			} catch {
+				setHistoryNote("The hearing history could not be read.");
+			}
+		};
+	}, [readRuns]);
+	(0, import_react.useEffect)(() => {
+		if (!hydrated) return;
+		refreshHistory();
+	}, [hydrated, refreshHistory]);
+	const caughtUp = (0, import_react.useRef)(false);
+	(0, import_react.useEffect)(() => {
+		if (!hydrated || !autopilot || caughtUp.current) return;
+		const lastAuto = history.find((run) => run.trigger === "auto");
+		if (!(!lastAuto || Date.now() - new Date(lastAuto.createdAt).getTime() > AUTOPILOT_INTERVAL_MS)) return;
+		caughtUp.current = true;
+		conveneRef.current();
+	}, [
+		autopilot,
+		history,
 		hydrated
 	]);
 	const desks = (0, import_react.useMemo)(() => {
@@ -387,8 +388,9 @@ function ShiproomApp() {
 		setPullNote(`Read ${names.length} files in the browser. They upload only when you convene the board.`);
 		setTab("code");
 	}
-	async function convene() {
+	async function convene(trigger = "manual") {
 		const print = fingerprint(docket);
+		const snapshot = docket;
 		const id = ++generation.current;
 		const next = idleSlots();
 		for (const officer of OFFICERS) next[officer.id] = { state: "loading" };
@@ -400,12 +402,12 @@ function ShiproomApp() {
 			behavior: "smooth",
 			block: "start"
 		});
-		await Promise.all(OFFICERS.map(async (officer) => {
+		const settled = await Promise.all(OFFICERS.map(async (officer) => {
 			let slot;
 			try {
 				const result = await askOfficer({ data: {
 					role: officer.id,
-					docket
+					docket: snapshot
 				} });
 				slot = result.ok ? {
 					state: "ready",
@@ -420,7 +422,7 @@ function ShiproomApp() {
 					message: "This seat did not answer."
 				};
 			}
-			if (generation.current !== id) return;
+			if (generation.current !== id) return null;
 			setHearing((prev) => ({
 				fingerprint: print,
 				slots: {
@@ -428,7 +430,66 @@ function ShiproomApp() {
 					[officer.id]: slot
 				}
 			}));
+			return slot.state === "ready" ? slot.report : null;
 		}));
+		if (generation.current !== id) return;
+		const reports = settled.filter((report) => report !== null);
+		if (!reports.length) return;
+		try {
+			await writeRun({ data: {
+				trigger,
+				fingerprint: print,
+				docket: snapshot,
+				reports
+			} });
+			await refreshHistory();
+		} catch {}
+	}
+	conveneRef.current = () => void convene("auto");
+	async function onAutopilot(next) {
+		setAutopilot(next);
+		try {
+			localStorage.setItem(AUTOPILOT_KEY, next ? "on" : "off");
+		} catch {}
+	}
+	async function onOpenRun(id) {
+		try {
+			const result = await readRun({ data: { id } });
+			if (!result.ok) {
+				setHistoryNote(result.error);
+				return;
+			}
+			setDocket(result.run.docket);
+			setHearing({
+				fingerprint: result.run.fingerprint,
+				slots: Object.fromEntries(OFFICERS.map((officer) => {
+					const report = result.run.reports.find((entry) => entry.role === officer.id);
+					return [officer.id, report ? {
+						state: "ready",
+						report
+					} : { state: "idle" }];
+				}))
+			});
+			setTab("brief");
+			document.getElementById("board")?.scrollIntoView({
+				behavior: "smooth",
+				block: "start"
+			});
+		} catch {
+			setHistoryNote("That hearing could not be opened.");
+		}
+	}
+	async function onDeleteRun(id) {
+		try {
+			const result = await dropRun({ data: { id } });
+			if (!result.ok) {
+				setHistoryNote(result.error);
+				return;
+			}
+			await refreshHistory();
+		} catch {
+			setHistoryNote("That hearing could not be deleted.");
+		}
 	}
 	const banner = boardBanner(docket, desks, hearing, reading);
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
@@ -443,12 +504,22 @@ function ShiproomApp() {
 				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 					className: "text-xs text-muted",
 					children: "Five separate readings of one Bolt app"
-				})] }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-					type: "button",
-					onClick: convene,
-					disabled: reading,
-					className: "min-h-11 rounded-sm bg-accent px-4 text-sm font-medium text-accent-fg transition-opacity duration-150 ease-out disabled:opacity-50",
-					children: reading ? "The board is reading" : "Convene the board"
+				})] }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "flex items-center gap-3",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", {
+						className: "flex min-h-11 cursor-pointer items-center gap-2 rounded-sm border border-line bg-elevated px-3 text-sm text-ink",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+							type: "checkbox",
+							checked: autopilot,
+							onChange: (event) => void onAutopilot(event.target.checked)
+						}), "Autopilot"]
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+						type: "button",
+						onClick: () => void convene("manual"),
+						disabled: reading,
+						className: "min-h-11 rounded-sm bg-accent px-4 text-sm font-medium text-accent-fg transition-opacity duration-150 ease-out disabled:opacity-50",
+						children: reading ? "The board is reading" : "Convene the board"
+					})]
 				})]
 			})
 		}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("main", {
@@ -520,7 +591,8 @@ function ShiproomApp() {
 									["brief", "Brief"],
 									["code", "Code"],
 									["database", "Database"],
-									["policies", "Policies"]
+									["policies", "Policies"],
+									["history", "History"]
 								].map(([id, label]) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TabsTrigger, {
 									value: id,
 									className: "min-h-11 shrink-0 border-b-2 border-transparent px-3 text-sm text-muted data-[state=active]:border-accent data-[state=active]:text-ink",
@@ -702,6 +774,60 @@ function ShiproomApp() {
 									placeholder: "Paste the real text. An outline is not enough to publish.",
 									tall: true
 								})]
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)(TabsContent, {
+								value: "history",
+								className: "space-y-3 pt-4",
+								children: [
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+										className: "text-sm text-muted",
+										children: "Every hearing is saved here with its verdicts. Autopilot re-convenes the board every six hours while this page is open."
+									}),
+									historyNote ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+										className: "text-sm text-block",
+										children: historyNote
+									}) : null,
+									!history.length && !historyNote ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+										className: "text-sm text-subtle",
+										children: "No hearings saved yet."
+									}) : null,
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("ol", {
+										className: "space-y-2",
+										children: history.map((run) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", {
+											className: "rounded-sm border border-line bg-elevated p-3",
+											children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+												className: "flex flex-wrap items-center justify-between gap-2",
+												children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+													className: "text-sm font-medium text-ink",
+													children: [run.appName || "Unnamed app", /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+														className: "ml-2 font-mono text-xs text-subtle",
+														children: [
+															new Date(run.createdAt).toLocaleString(),
+															" · ",
+															run.trigger === "auto" ? "autopilot" : "manual"
+														]
+													})]
+												}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+													className: "text-xs text-muted",
+													children: run.reports.length ? run.reports.map((report) => `${report.role}: ${report.verdict}`).join(" · ") : "No seat answered."
+												})] }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+													className: "flex gap-2",
+													children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+														type: "button",
+														onClick: () => void onOpenRun(run.id),
+														className: "min-h-9 rounded-sm border border-line bg-paper px-3 text-xs text-ink",
+														children: "Open"
+													}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+														type: "button",
+														onClick: () => void onDeleteRun(run.id),
+														className: "min-h-9 rounded-sm border border-line bg-paper px-3 text-xs text-block",
+														children: "Delete"
+													})]
+												})]
+											})
+										}, run.id))
+									})
+								]
 							})
 						]
 					})

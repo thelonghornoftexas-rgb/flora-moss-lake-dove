@@ -3,6 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import * as Tabs from "@radix-ui/react-tabs";
 import { Compass, Cpu, Landmark, Scale, Shield } from "lucide-react";
 import { probeSupabase, pullGithubRepo, reviewOfficer } from "@/lib/shiproom/api";
+import { deleteRun, getRun, listRuns, saveRun, type RunRow } from "@/lib/shiproom/runs";
 import { deskFor, fingerprint, policyGaps, scoreDesk } from "@/lib/shiproom/desk";
 import { OFFICERS } from "@/lib/shiproom/officers";
 import { sampleDocket } from "@/lib/shiproom/sample";
@@ -17,6 +18,8 @@ import {
 } from "@/lib/shiproom/types";
 
 const STORE_KEY = "shiproom-docket-v1";
+const AUTOPILOT_KEY = "shiproom-autopilot-v1";
+const AUTOPILOT_INTERVAL_MS = 6 * 60 * 60 * 1000;
 
 type Slot =
   | { state: "idle" }
@@ -72,6 +75,10 @@ export function ShiproomApp() {
   const pullRepo = useServerFn(pullGithubRepo);
   const probeDb = useServerFn(probeSupabase);
   const askOfficer = useServerFn(reviewOfficer);
+  const writeRun = useServerFn(saveRun);
+  const readRuns = useServerFn(listRuns);
+  const readRun = useServerFn(getRun);
+  const dropRun = useServerFn(deleteRun);
 
   const [docket, setDocket] = useState<Docket>(emptyDocket);
   const [hydrated, setHydrated] = useState(false);
@@ -83,7 +90,11 @@ export function ShiproomApp() {
   const [probeNote, setProbeNote] = useState("");
   const [busy, setBusy] = useState<"pull" | "probe" | null>(null);
   const [hearing, setHearing] = useState<Hearing>({ fingerprint: "", slots: idleSlots() });
+  const [history, setHistory] = useState<RunRow[]>([]);
+  const [historyNote, setHistoryNote] = useState("");
+  const [autopilot, setAutopilot] = useState(false);
   const generation = useRef(0);
+  const conveneRef = useRef<() => void>(() => {});
 
   useEffect(() => {
     try {
@@ -103,6 +114,54 @@ export function ShiproomApp() {
     if (!hydrated) return;
     localStorage.setItem(STORE_KEY, JSON.stringify({ docket, hearing }));
   }, [docket, hearing, hydrated]);
+
+  useEffect(() => {
+    try {
+      setAutopilot(localStorage.getItem(AUTOPILOT_KEY) === "on");
+    } catch {
+      /* default off */
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!autopilot) return;
+    const tick = () => {
+      conveneRef.current();
+    };
+    const id = window.setInterval(tick, AUTOPILOT_INTERVAL_MS);
+    return () => window.clearInterval(id);
+  }, [autopilot]);
+
+  const refreshHistory = useMemo(() => {
+    return async () => {
+      try {
+        const result = await readRuns();
+        if (result.ok) {
+          setHistory(result.runs);
+          setHistoryNote("");
+        } else {
+          setHistoryNote(result.error);
+        }
+      } catch {
+        setHistoryNote("The hearing history could not be read.");
+      }
+    };
+  }, [readRuns]);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    void refreshHistory();
+  }, [hydrated, refreshHistory]);
+
+  const caughtUp = useRef(false);
+  useEffect(() => {
+    if (!hydrated || !autopilot || caughtUp.current) return;
+    const lastAuto = history.find((run) => run.trigger === "auto");
+    const due = !lastAuto || Date.now() - new Date(lastAuto.createdAt).getTime() > AUTOPILOT_INTERVAL_MS;
+    if (!due) return;
+    caughtUp.current = true;
+    conveneRef.current();
+  }, [autopilot, history, hydrated]);
 
   const desks = useMemo(() => {
     return {
@@ -185,29 +244,88 @@ export function ShiproomApp() {
     setTab("code");
   }
 
-  async function convene() {
+  async function convene(trigger: "manual" | "auto" = "manual") {
     const print = fingerprint(docket);
+    const snapshot = docket;
     const id = ++generation.current;
     const next = idleSlots();
     for (const officer of OFFICERS) next[officer.id] = { state: "loading" };
     setHearing({ fingerprint: print, slots: next });
     document.getElementById("board")?.scrollIntoView({ behavior: "smooth", block: "start" });
-    await Promise.all(
+    const settled = await Promise.all(
       OFFICERS.map(async (officer) => {
         let slot: Slot;
         try {
-          const result = await askOfficer({ data: { role: officer.id, docket } });
+          const result = await askOfficer({ data: { role: officer.id, docket: snapshot } });
           slot = result.ok ? { state: "ready", report: result.report } : { state: "error", message: result.error };
         } catch {
           slot = { state: "error", message: "This seat did not answer." };
         }
-        if (generation.current !== id) return;
+        if (generation.current !== id) return null;
         setHearing((prev) => ({
           fingerprint: print,
           slots: { ...prev.slots, [officer.id]: slot },
         }));
+        return slot.state === "ready" ? slot.report : null;
       }),
     );
+    if (generation.current !== id) return;
+    const reports = settled.filter((report): report is OfficerReport => report !== null);
+    if (!reports.length) return;
+    try {
+      await writeRun({ data: { trigger, fingerprint: print, docket: snapshot, reports } });
+      await refreshHistory();
+    } catch {
+      /* history stays as it was */
+    }
+  }
+
+  conveneRef.current = () => void convene("auto");
+
+  async function onAutopilot(next: boolean) {
+    setAutopilot(next);
+    try {
+      localStorage.setItem(AUTOPILOT_KEY, next ? "on" : "off");
+    } catch {
+      /* toggle still works for the session */
+    }
+  }
+
+  async function onOpenRun(id: number) {
+    try {
+      const result = await readRun({ data: { id } });
+      if (!result.ok) {
+        setHistoryNote(result.error);
+        return;
+      }
+      setDocket(result.run.docket);
+      setHearing({
+        fingerprint: result.run.fingerprint,
+        slots: Object.fromEntries(
+          OFFICERS.map((officer) => {
+            const report = result.run.reports.find((entry) => entry.role === officer.id);
+            return [officer.id, report ? { state: "ready" as const, report } : { state: "idle" as const }];
+          }),
+        ) as Record<RoleId, Slot>,
+      });
+      setTab("brief");
+      document.getElementById("board")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    } catch {
+      setHistoryNote("That hearing could not be opened.");
+    }
+  }
+
+  async function onDeleteRun(id: number) {
+    try {
+      const result = await dropRun({ data: { id } });
+      if (!result.ok) {
+        setHistoryNote(result.error);
+        return;
+      }
+      await refreshHistory();
+    } catch {
+      setHistoryNote("That hearing could not be deleted.");
+    }
   }
 
   const banner = boardBanner(docket, desks, hearing, reading);
@@ -220,14 +338,20 @@ export function ShiproomApp() {
             <p className="font-display text-xl leading-none text-ink">Shiproom</p>
             <p className="text-xs text-muted">Five separate readings of one Bolt app</p>
           </div>
-          <button
-            type="button"
-            onClick={convene}
-            disabled={reading}
-            className="min-h-11 rounded-sm bg-accent px-4 text-sm font-medium text-accent-fg transition-opacity duration-150 ease-out disabled:opacity-50"
-          >
-            {reading ? "The board is reading" : "Convene the board"}
-          </button>
+          <div className="flex items-center gap-3">
+            <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-sm border border-line bg-elevated px-3 text-sm text-ink">
+              <input type="checkbox" checked={autopilot} onChange={(event) => void onAutopilot(event.target.checked)} />
+              Autopilot
+            </label>
+            <button
+              type="button"
+              onClick={() => void convene("manual")}
+              disabled={reading}
+              className="min-h-11 rounded-sm bg-accent px-4 text-sm font-medium text-accent-fg transition-opacity duration-150 ease-out disabled:opacity-50"
+            >
+              {reading ? "The board is reading" : "Convene the board"}
+            </button>
+          </div>
         </div>
       </header>
 
@@ -285,6 +409,7 @@ export function ShiproomApp() {
                 ["code", "Code"],
                 ["database", "Database"],
                 ["policies", "Policies"],
+                ["history", "History"],
               ].map(([id, label]) => (
                 <Tabs.Trigger
                   key={id}
@@ -387,6 +512,41 @@ export function ShiproomApp() {
                 Paste the privacy policy and terms the app shows today. If Bolt never wrote them, leave this empty. The legal seat treats silence as missing documents, not as a pass.
               </p>
               <Area label="Privacy policy, terms, refunds" value={docket.policies} onChange={(policies) => patch({ policies })} placeholder="Paste the real text. An outline is not enough to publish." tall />
+            </Tabs.Content>
+
+            <Tabs.Content value="history" className="space-y-3 pt-4">
+              <p className="text-sm text-muted">
+                Every hearing is saved here with its verdicts. Autopilot re-convenes the board every six hours while this page is open.
+              </p>
+              {historyNote ? <p className="text-sm text-block">{historyNote}</p> : null}
+              {!history.length && !historyNote ? <p className="text-sm text-subtle">No hearings saved yet.</p> : null}
+              <ol className="space-y-2">
+                {history.map((run) => (
+                  <li key={run.id} className="rounded-sm border border-line bg-elevated p-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <p className="text-sm font-medium text-ink">
+                          {run.appName || "Unnamed app"}
+                          <span className="ml-2 font-mono text-xs text-subtle">
+                            {new Date(run.createdAt).toLocaleString()} · {run.trigger === "auto" ? "autopilot" : "manual"}
+                          </span>
+                        </p>
+                        <p className="text-xs text-muted">
+                          {run.reports.length ? run.reports.map((report) => `${report.role}: ${report.verdict}`).join(" · ") : "No seat answered."}
+                        </p>
+                      </div>
+                      <div className="flex gap-2">
+                        <button type="button" onClick={() => void onOpenRun(run.id)} className="min-h-9 rounded-sm border border-line bg-paper px-3 text-xs text-ink">
+                          Open
+                        </button>
+                        <button type="button" onClick={() => void onDeleteRun(run.id)} className="min-h-9 rounded-sm border border-line bg-paper px-3 text-xs text-block">
+                          Delete
+                        </button>
+                      </div>
+                    </div>
+                  </li>
+                ))}
+              </ol>
             </Tabs.Content>
           </Tabs.Root>
         </section>

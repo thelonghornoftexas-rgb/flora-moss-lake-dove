@@ -42,7 +42,7 @@ function flagBag(value: unknown): Collects {
   };
 }
 
-function parseDocket(value: unknown): Docket {
+export function parseDocket(value: unknown): Docket {
   if (!value || typeof value !== "object") throw new Error("Missing docket");
   const src = value as Record<string, unknown>;
   return {
