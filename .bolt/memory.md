@@ -22,15 +22,15 @@
 - Stack: Vite + React; server functions follow a project convention — client-callable server functions live in plain-named files (e.g. `api.ts`), not `.server` files; client files may not import from `.server` files.
 - Hearing persistence via a database table with save/load/list/delete surface; hearings store a docket snapshot so history stays meaningful after the project changes.
 - Autopilot: in-page re-convene every 6 hours plus catch-up on page open if the last automatic hearing is older than 6 hours; runs only while a page is open.
-- True background autopilot added: review logic extracted into a shared core used by both UI and a server function (`autopilotTick` in `runs.ts`) that convenes the board over the latest saved docket. Intended to be invoked by an external scheduler (e.g. cron-job.org or GitHub Actions schedule) POSTing every 6 hours.
-- Background endpoint protected by an `AUTOPILOT_KEY` secret the user must set in deploy settings and pass in the request payload. Never store the key value in memory.
-- No always-on cron natively: deploys are serverless; external scheduled trigger is now the chosen path (implemented as above).
-- Fixed bugs: stale report collection after hearing, unused helper/ref, missing `OfficerReport` type import, autopilot saves not recording manual vs automatic; also recovered a corrupted `api.ts` write and re-added a dropped `probeSupabase` function during refactor.
+- True background autopilot: shared review core used by both UI and `autopilotTick` in `runs.ts`, intended to be invoked by an external scheduler (e.g. cron-job.org or GitHub Actions) POSTing every 6 hours; endpoint protected by an `AUTOPILOT_KEY` secret set in deploy settings (never store the value).
+- No always-on cron natively: deploys are serverless; external scheduled trigger is the chosen path.
+- Constraint confirmed by user: Bolt allows only one repo connection per project, so the user cannot connect another repo. Embedding/pasting this app's code into the target project was requested and declined — it would expose the internal board to end users. Steered instead to: (1) making the target repo public temporarily to pull via repo link, or (2) using the Drop-a-folder option to read files locally in the browser.
+- Fixed bugs: stale report collection after hearing, unused helper/ref, missing `OfficerReport` type import, autopilot saves not recording manual vs automatic; recovered a corrupted `api.ts` write and re-added a dropped `probeSupabase` function.
 - Typecheck and build pass.
 
 ## Open questions & assumptions
 
-- Has the user set the `AUTOPILOT_KEY` secret and configured an external cron to hit the background endpoint? Until then, only in-page autopilot runs.
-- Target project may be private: plan is fine-grained GitHub token with "Contents: Read" on that repo only, used once and not stored (verify this handling is implemented).
+- Has the user set the `AUTOPILOT_KEY` secret and configured an external cron? Until then, only in-page autopilot runs.
+- Which route will the user take for connecting the new target project: temporary public repo, folder drop, or a fine-grained GitHub token ("Contents: Read" on that repo only, used once and not stored — verify handling is implemented)?
 - Optional Security review path: user may paste target project's Supabase URL + anon public key on the Database tab; assume anon key is safe to expose by design.
 - No `.bolt/prompt` exists yet; no explicit global instructions stored there.
