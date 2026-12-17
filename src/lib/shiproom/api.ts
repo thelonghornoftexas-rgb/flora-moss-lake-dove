@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { parseDocket, reviewOfficerCore } from "./review-core";
+import { parseDocket, resolveModel, reviewOfficerCore } from "./review-core";
 import { ROLE_IDS, type RoleId } from "@/lib/shiproom/types";
 
 const stamps: number[] = [];
@@ -344,7 +344,8 @@ export const reviewOfficer = createServerFn({ method: "POST" })
     if (!spendSlot(40)) {
       return { ok: false, error: "The board is pausing so this does not burn the model quota. Try again in a few minutes." };
     }
-    const apiKey = process.env.XAI_API_KEY;
-    if (!apiKey) return { ok: false, error: "The officers are unavailable in this environment. The desk check above still stands." };
-    return reviewOfficerCore(data.role, data.docket, apiKey);
+    const config = resolveModel();
+    if (!config)
+      return { ok: false, error: "The officers are unavailable in this environment. The desk check above still stands." };
+    return reviewOfficerCore(data.role, data.docket, config);
   });

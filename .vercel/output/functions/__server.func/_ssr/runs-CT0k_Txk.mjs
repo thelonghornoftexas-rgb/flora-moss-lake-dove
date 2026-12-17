@@ -1,7 +1,7 @@
 import { t as createServerFn } from "./ssr.mjs";
 import { t as createServerRpc } from "./createServerRpc-A6pJPYTF.mjs";
-import { c as reviewOfficerCore, n as ROLE_IDS, o as parseDocket } from "./types-CXYM6f_g.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/runs-D04XW9oL.js
+import { c as resolveModel, l as reviewOfficerCore, n as ROLE_IDS, o as parseDocket } from "./types-D7q7CY5C.mjs";
+//#region node_modules/.nitro/vite/services/ssr/assets/runs-CT0k_Txk.js
 var _001_board_runs_default = "create table if not exists board_runs (\n  id serial primary key,\n  created_at timestamptz not null default now(),\n  trigger text not null default 'manual',\n  fingerprint text not null default '',\n  app_name text not null default '',\n  docket jsonb not null,\n  reports jsonb not null default '[]'::jsonb\n);\n";
 /**
 * Migration bookkeeping shared by the two appliers — `scripts/migrate.mjs`
@@ -341,14 +341,14 @@ var autopilotTick = createServerFn({ method: "POST" }).validator((input) => {
 			reason: "no docket"
 		};
 		const docket = parseDocket(typeof last.docket === "string" ? JSON.parse(last.docket) : last.docket);
-		const apiKey = process.env.XAI_API_KEY;
-		if (!apiKey) return {
+		const config = resolveModel();
+		if (!config) return {
 			ok: false,
 			error: "The officers are unavailable in this environment."
 		};
 		const reports = (await Promise.all(ROLE_IDS.map(async (role) => {
 			try {
-				const result = await reviewOfficerCore(role, docket, apiKey);
+				const result = await reviewOfficerCore(role, docket, config);
 				return result.ok ? result.report : null;
 			} catch {
 				return null;

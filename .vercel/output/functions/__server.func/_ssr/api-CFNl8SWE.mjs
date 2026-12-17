@@ -1,7 +1,7 @@
 import { t as createServerFn } from "./ssr.mjs";
 import { t as createServerRpc } from "./createServerRpc-A6pJPYTF.mjs";
-import { c as reviewOfficerCore, n as ROLE_IDS, o as parseDocket } from "./types-CXYM6f_g.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/api-C9llFoI1.js
+import { c as resolveModel, l as reviewOfficerCore, n as ROLE_IDS, o as parseDocket } from "./types-D7q7CY5C.mjs";
+//#region node_modules/.nitro/vite/services/ssr/assets/api-CFNl8SWE.js
 var stamps = [];
 function spendSlot(limit) {
 	const now = Date.now();
@@ -331,12 +331,12 @@ var reviewOfficer = createServerFn({ method: "POST" }).validator((input) => {
 		ok: false,
 		error: "The board is pausing so this does not burn the model quota. Try again in a few minutes."
 	};
-	const apiKey = process.env.XAI_API_KEY;
-	if (!apiKey) return {
+	const config = resolveModel();
+	if (!config) return {
 		ok: false,
 		error: "The officers are unavailable in this environment. The desk check above still stands."
 	};
-	return reviewOfficerCore(data.role, data.docket, apiKey);
+	return reviewOfficerCore(data.role, data.docket, config);
 });
 //#endregion
 export { probeSupabase_createServerFn_handler, pullGithubRepo_createServerFn_handler, reviewOfficer_createServerFn_handler };

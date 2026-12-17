@@ -1,4 +1,4 @@
-//#region node_modules/.nitro/vite/services/ssr/assets/types-CXYM6f_g.js
+//#region node_modules/.nitro/vite/services/ssr/assets/types-D7q7CY5C.js
 function item(severity, title, detail) {
 	return {
 		severity,
@@ -310,7 +310,27 @@ function parseReport(raw, role) {
 		findings
 	};
 }
-async function reviewOfficerCore(role, rawDocket, apiKey) {
+/**
+* Resolve which AI provider to use from whatever key the platform injected.
+* xAI (Grok) and NVIDIA both expose OpenAI-compatible chat endpoints, so the
+* same packet and report parsing work against either.
+*/
+function resolveModel() {
+	const xai = process.env.XAI_API_KEY;
+	if (xai) return {
+		apiKey: xai,
+		baseUrl: "https://api.x.ai/v1",
+		model: "grok-4.5"
+	};
+	const nvidia = process.env.NVIDIA_API_KEY;
+	if (nvidia) return {
+		apiKey: nvidia,
+		baseUrl: "https://integrate.api.nvidia.com/v1",
+		model: process.env.NVIDIA_MODEL || "meta/llama-3.3-70b-instruct"
+	};
+	return null;
+}
+async function reviewOfficerCore(role, rawDocket, config) {
 	const redactedCode = redactSecrets(rawDocket.code);
 	const redactedSql = redactSecrets(rawDocket.schemaSql);
 	const redactedPolicies = redactSecrets(rawDocket.policies);
@@ -339,7 +359,7 @@ async function reviewOfficerCore(role, rawDocket, apiKey) {
 	};
 	let res;
 	try {
-		res = await modelFetch(body, apiKey);
+		res = await modelFetch(body, config);
 	} catch {
 		return {
 			ok: false,
@@ -369,16 +389,20 @@ async function reviewOfficerCore(role, rawDocket, apiKey) {
 		report
 	};
 }
-async function modelFetch(body, apiKey) {
+async function modelFetch(body, config) {
 	let lastError = null;
 	for (let attempt = 0; attempt < 2; attempt++) try {
-		return await fetch("https://api.x.ai/v1/chat/completions", {
+		return await fetch(`${config.baseUrl}/chat/completions`, {
 			method: "POST",
 			headers: {
 				"Content-Type": "application/json",
-				Authorization: `Bearer ${apiKey}`
+				Authorization: `Bearer ${config.apiKey}`,
+				Accept: "application/json"
 			},
-			body: JSON.stringify(body),
+			body: JSON.stringify({
+				...body,
+				model: config.model
+			}),
 			signal: AbortSignal.timeout(4e4)
 		});
 	} catch (err) {
@@ -462,4 +486,4 @@ function emptyDocket() {
 	};
 }
 //#endregion
-export { fingerprint as a, reviewOfficerCore as c, emptyDocket as i, scoreDesk as l, ROLE_IDS as n, parseDocket as o, deskFor as r, policyGaps as s, COLLECT_FIELDS as t };
+export { fingerprint as a, resolveModel as c, emptyDocket as i, reviewOfficerCore as l, ROLE_IDS as n, parseDocket as o, deskFor as r, policyGaps as s, COLLECT_FIELDS as t, scoreDesk as u };

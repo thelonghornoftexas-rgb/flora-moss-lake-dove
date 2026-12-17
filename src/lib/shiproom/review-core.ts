@@ -132,7 +132,27 @@ export function parseReport(raw: string, role: RoleId): OfficerReport | null {
 
 export type OfficerOutcome = { ok: true; report: OfficerReport } | { ok: false; error: string };
 
-export async function reviewOfficerCore(role: RoleId, rawDocket: Docket, apiKey: string): Promise<OfficerOutcome> {
+export type ModelConfig = { apiKey: string; baseUrl: string; model: string };
+
+/**
+ * Resolve which AI provider to use from whatever key the platform injected.
+ * xAI (Grok) and NVIDIA both expose OpenAI-compatible chat endpoints, so the
+ * same packet and report parsing work against either.
+ */
+export function resolveModel(): ModelConfig | null {
+  const xai = process.env.XAI_API_KEY;
+  if (xai) return { apiKey: xai, baseUrl: "https://api.x.ai/v1", model: "grok-4.5" };
+  const nvidia = process.env.NVIDIA_API_KEY;
+  if (nvidia)
+    return {
+      apiKey: nvidia,
+      baseUrl: "https://integrate.api.nvidia.com/v1",
+      model: process.env.NVIDIA_MODEL || "meta/llama-3.3-70b-instruct",
+    };
+  return null;
+}
+
+export async function reviewOfficerCore(role: RoleId, rawDocket: Docket, config: ModelConfig): Promise<OfficerOutcome> {
   const redactedCode = redactSecrets(rawDocket.code);
   const redactedSql = redactSecrets(rawDocket.schemaSql);
   const redactedPolicies = redactSecrets(rawDocket.policies);
@@ -159,7 +179,7 @@ export async function reviewOfficerCore(role: RoleId, rawDocket: Docket, apiKey:
 
   let res: Response;
   try {
-    res = await modelFetch(body, apiKey);
+    res = await modelFetch(body, config);
   } catch {
     return {
       ok: false,
@@ -188,17 +208,18 @@ export async function reviewOfficerCore(role: RoleId, rawDocket: Docket, apiKey:
   return { ok: true, report };
 }
 
-async function modelFetch(body: unknown, apiKey: string): Promise<Response> {
+async function modelFetch(body: unknown, config: ModelConfig): Promise<Response> {
   let lastError: unknown = null;
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      return await fetch("https://api.x.ai/v1/chat/completions", {
+      return await fetch(`${config.baseUrl}/chat/completions`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${apiKey}`,
+          Authorization: `Bearer ${config.apiKey}`,
+          Accept: "application/json",
         },
-        body: JSON.stringify(body),
+        body: JSON.stringify({ ...(body as Record<string, unknown>), model: config.model }),
         signal: AbortSignal.timeout(40000),
       });
     } catch (err) {

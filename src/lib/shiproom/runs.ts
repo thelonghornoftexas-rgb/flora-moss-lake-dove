@@ -1,7 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getSql } from "@/lib/db";
-import { parseDocket } from "@/lib/shiproom/review-core";
-import { reviewOfficerCore } from "@/lib/shiproom/review-core";
+import { parseDocket, resolveModel, reviewOfficerCore } from "@/lib/shiproom/review-core";
 import {
   ROLE_IDS,
   type Docket,
@@ -181,12 +180,12 @@ export const autopilotTick = createServerFn({ method: "POST" })
         return { ok: true, convened: false, reason: "no docket" };
       }
       const docket = parseDocket(typeof last.docket === "string" ? JSON.parse(last.docket) : last.docket);
-      const apiKey = process.env.XAI_API_KEY;
-      if (!apiKey) return { ok: false, error: "The officers are unavailable in this environment." };
+      const config = resolveModel();
+      if (!config) return { ok: false, error: "The officers are unavailable in this environment." };
       const settled = await Promise.all(
         ROLE_IDS.map(async (role) => {
           try {
-            const result = await reviewOfficerCore(role, docket, apiKey);
+            const result = await reviewOfficerCore(role, docket, config);
             return result.ok ? result.report : null;
           } catch {
             return null;
