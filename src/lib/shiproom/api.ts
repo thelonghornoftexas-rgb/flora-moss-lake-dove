@@ -38,6 +38,34 @@ function parseGithubUrl(raw: string): { owner: string; repo: string } | null {
   return { owner, repo };
 }
 
+export const TARGET_REPO_URL = "https://github.com/thelonghornoftexas-rgb/my-bolt-project";
+
+function fetchWithRetry(url: string, init: RequestInit, attempts = 3): Promise<Response> {
+  return (async function run(triesLeft: number): Promise<Response> {
+    try {
+      return await fetch(url, init);
+    } catch (err) {
+      if (triesLeft <= 1) throw err;
+      await new Promise((resolve) => setTimeout(resolve, 800 * (attempts - triesLeft + 1)));
+      return run(triesLeft - 1);
+    }
+  })(attempts);
+}
+
+async function githubFetch(path: string, token: string, accept = "application/vnd.github+json"): Promise<Response> {
+  const headers: Record<string, string> = {
+    Accept: accept,
+    "User-Agent": "Shiproom",
+    "X-GitHub-Api-Version": "2022-11-28",
+  };
+  if (token) headers.Authorization = `Bearer ${token}`;
+  return fetchWithRetry(`https://api.github.com${path}`, {
+    headers,
+    redirect: "error",
+    signal: AbortSignal.timeout(15000),
+  });
+}
+
 function fileScore(path: string): number {
   const p = path.toLowerCase();
   if (
@@ -67,27 +95,13 @@ function fileScore(path: string): number {
   return score;
 }
 
-async function githubFetch(path: string, token: string, accept = "application/vnd.github+json"): Promise<Response> {
-  const headers: Record<string, string> = {
-    Accept: accept,
-    "User-Agent": "Shiproom",
-    "X-GitHub-Api-Version": "2022-11-28",
-  };
-  if (token) headers.Authorization = `Bearer ${token}`;
-  return fetch(`https://api.github.com${path}`, {
-    headers,
-    redirect: "error",
-    signal: AbortSignal.timeout(12000),
-  });
-}
-
 export const pullGithubRepo = createServerFn({ method: "POST" })
   .validator((input: unknown) => {
     if (!input || typeof input !== "object") throw new Error("Invalid request");
     const src = input as Record<string, unknown>;
-    const url = clip(src.url, 300).trim();
+    // The docket is hardwired to the one repo this board reviews.
+    const url = clip(src.url, 300).trim() || TARGET_REPO_URL;
     const token = clip(src.token, 280).trim();
-    if (!url) throw new Error("Paste the GitHub URL Bolt synced to");
     return { url, token };
   })
   .handler(async ({ data }): Promise<{ ok: true; code: string; files: string[] } | { ok: false; error: string }> => {

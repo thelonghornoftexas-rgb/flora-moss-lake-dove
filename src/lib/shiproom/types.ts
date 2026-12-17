@@ -86,6 +86,8 @@ export function emptyCollects(): Collects {
   };
 }
 
+export const DEFAULT_REPO_URL = "https://github.com/thelonghornoftexas-rgb/my-bolt-project";
+
 export function emptyDocket(): Docket {
   return {
     appName: "",
@@ -98,6 +100,6 @@ export function emptyDocket(): Docket {
     schemaSql: "",
     policies: "",
     probeNotes: "",
-    githubUrl: "",
+    githubUrl: DEFAULT_REPO_URL,
   };
 }

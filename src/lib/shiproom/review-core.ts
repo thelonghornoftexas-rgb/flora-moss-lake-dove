@@ -159,17 +159,13 @@ export async function reviewOfficerCore(role: RoleId, rawDocket: Docket, apiKey:
 
   let res: Response;
   try {
-    res = await fetch("https://api.x.ai/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${apiKey}`,
-      },
-      body: JSON.stringify(body),
-      signal: AbortSignal.timeout(45000),
-    });
+    res = await modelFetch(body, apiKey);
   } catch {
-    return { ok: false, error: "The officer did not answer in time. Convene again." };
+    return {
+      ok: false,
+      error:
+        "The seat could not reach the model after repeated tries. If you are viewing the preview, the officers can only write opinions once the app is deployed. The desk check above still stands.",
+    };
   }
   if (!res.ok) {
     let message = `The officer could not be reached (${res.status}). The desk check still stands.`;
@@ -188,6 +184,27 @@ export async function reviewOfficerCore(role: RoleId, rawDocket: Docket, apiKey:
   const json = (await res.json()) as { choices?: { message?: { content?: string } }[] };
   const text = json.choices?.[0]?.message?.content ?? "";
   const report = parseReport(text, role);
-  if (!report) return { ok: false, error: "The officer answered in a form Shiproom could not read. Convene again." };
+  if (!report) return { ok: false, error: "The seat answered, but the clerk could not read the opinion. Convene again." };
   return { ok: true, report };
+}
+
+async function modelFetch(body: unknown, apiKey: string): Promise<Response> {
+  let lastError: unknown = null;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      return await fetch("https://api.x.ai/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${apiKey}`,
+        },
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(40000),
+      });
+    } catch (err) {
+      lastError = err;
+      if (attempt === 0) await new Promise((resolve) => setTimeout(resolve, 900));
+    }
+  }
+  throw lastError;
 }
