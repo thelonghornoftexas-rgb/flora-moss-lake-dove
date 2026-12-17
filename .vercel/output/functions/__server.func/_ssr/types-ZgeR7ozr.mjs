@@ -1,4 +1,4 @@
-//#region node_modules/.nitro/vite/services/ssr/assets/types-D7q7CY5C.js
+//#region node_modules/.nitro/vite/services/ssr/assets/types-ZgeR7ozr.js
 function item(severity, title, detail) {
 	return {
 		severity,
@@ -367,16 +367,34 @@ async function reviewOfficerCore(role, rawDocket, config) {
 		};
 	}
 	if (!res.ok) {
-		let message = `The officer could not be reached (${res.status}). The desk check still stands.`;
+		let detail = "";
 		try {
 			const errBody = await res.json();
-			const code = errBody.code ?? "";
-			const detail = errBody.error ?? "";
-			if (code.includes("spending-limit") || /credit|quota/i.test(detail)) message = "This seat cannot write an opinion because the model quota is used up. The desk check above still stands.";
+			const asText = (value) => {
+				if (typeof value === "string") return value;
+				if (value && typeof value === "object" && typeof value.message === "string") return value.message;
+				return "";
+			};
+			const code = asText(errBody.code);
+			detail = [
+				asText(errBody.error),
+				asText(errBody.detail),
+				asText(errBody.message),
+				asText(errBody.errors?.[0])
+			].filter(Boolean).join(" ");
+			if (code.includes("spending-limit") || /credit|quota|insufficient/i.test(detail)) return {
+				ok: false,
+				error: "This seat cannot write an opinion because the model quota is used up. The desk check above still stands."
+			};
+			if (/410|deprecat/i.test(detail)) return {
+				ok: false,
+				error: "The AI provider retired the part of its service this seat called. The key works, but this endpoint no longer does — the app needs a provider update. The desk check above still stands."
+			};
 		} catch {}
+		const cleaned = detail.replace(/\s+/g, " ").trim().slice(0, 200);
 		return {
 			ok: false,
-			error: message
+			error: `The officer could not be reached (${res.status}).${cleaned ? ` The provider said: ${cleaned}` : ""} The desk check still stands.`
 		};
 	}
 	const report = parseReport((await res.json()).choices?.[0]?.message?.content ?? "", role);
