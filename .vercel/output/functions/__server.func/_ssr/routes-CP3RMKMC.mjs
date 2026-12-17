@@ -3,9 +3,8 @@ import { a as require_jsx_runtime, o as require_react } from "../_libs/@radix-ui
 import { H as isRedirect, y as useRouter } from "../_libs/@tanstack/react-router+[...].mjs";
 import { n as TSS_SERVER_FUNCTION, r as getServerFnById, t as createServerFn } from "./ssr.mjs";
 import { a as fingerprint, i as emptyDocket, n as ROLE_IDS, o as parseDocket, r as deskFor, s as policyGaps, t as COLLECT_FIELDS, u as scoreDesk } from "./types-BO1SC2qQ.mjs";
-import { a as Cpu, i as Landmark, n as Shield, o as Compass, r as Scale } from "../_libs/lucide-react.mjs";
 import { i as TabsTrigger, n as TabsContent, r as TabsList, t as Tabs } from "../_libs/radix-ui__react-tabs.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/routes-B1bNI9Fm.js
+//#region node_modules/.nitro/vite/services/ssr/assets/routes-CP3RMKMC.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 function useServerFn(serverFn) {
@@ -23,6 +22,252 @@ function useServerFn(serverFn) {
 			throw err;
 		}
 	}, [router, serverFn]);
+}
+var ROLE_STYLE = {
+	ceo: {
+		suit: "#243140",
+		cap: "#1b2530",
+		tie: "#8f3d32"
+	},
+	cto: {
+		suit: "#2c6e63",
+		cap: "#22554d",
+		tie: "#243140"
+	},
+	cfo: {
+		suit: "#1f6b45",
+		cap: "#175236",
+		tie: "#243140"
+	},
+	security: {
+		suit: "#8f3d32",
+		cap: "#6f2f26",
+		tie: "#243140"
+	},
+	legal: {
+		suit: "#8a5a12",
+		cap: "#6d470e",
+		tie: "#243140"
+	}
+};
+function mouth(state) {
+	if (state === "ready") return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
+		d: "M50 72 Q60 82 70 72",
+		fill: "none",
+		stroke: "#1c1c1a",
+		strokeWidth: "2.6",
+		strokeLinecap: "round"
+	});
+	if (state === "error") return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
+		d: "M51 76 Q60 68 69 76",
+		fill: "none",
+		stroke: "#1c1c1a",
+		strokeWidth: "2.6",
+		strokeLinecap: "round"
+	});
+	if (state === "loading") return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("ellipse", {
+		cx: "60",
+		cy: "74",
+		rx: "3.4",
+		ry: "4.2",
+		fill: "#1c1c1a"
+	});
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
+		d: "M52 74 H68",
+		stroke: "#1c1c1a",
+		strokeWidth: "2.4",
+		strokeLinecap: "round"
+	});
+}
+function brows(state) {
+	if (state === "error") return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("g", {
+		stroke: "#1c1c1a",
+		strokeWidth: "2.4",
+		strokeLinecap: "round",
+		children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: "M42 42 L52 45" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: "M78 42 L68 45" })]
+	});
+	if (state === "loading") return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("g", {
+		stroke: "#1c1c1a",
+		strokeWidth: "2.4",
+		strokeLinecap: "round",
+		children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: "M42 44 H52" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: "M68 44 H78" })]
+	});
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("g", {
+		stroke: "#1c1c1a",
+		strokeWidth: "2.4",
+		strokeLinecap: "round",
+		children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: "M42 41 H52" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: "M68 41 H78" })]
+	});
+}
+function OfficerAvatar({ role, state, size = 72 }) {
+	const gradientId = (0, import_react.useId)();
+	const style = ROLE_STYLE[role];
+	const working = state === "loading";
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("svg", {
+		width: size,
+		height: size,
+		viewBox: "0 0 120 120",
+		role: "img",
+		"aria-label": `${role} officer, ${state}`,
+		className: "officer-avatar",
+		children: [
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("defs", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("radialGradient", {
+				id: `${gradientId}-head`,
+				cx: "38%",
+				cy: "30%",
+				r: "80%",
+				children: [
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("stop", {
+						offset: "0%",
+						stopColor: "#fdf3e7"
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("stop", {
+						offset: "70%",
+						stopColor: "#f0d9bf"
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("stop", {
+						offset: "100%",
+						stopColor: "#d9bb9a"
+					})
+				]
+			}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("linearGradient", {
+				id: `${gradientId}-suit`,
+				x1: "0",
+				y1: "0",
+				x2: "0",
+				y2: "1",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("stop", {
+					offset: "0%",
+					stopColor: style.suit
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("stop", {
+					offset: "100%",
+					stopColor: style.cap
+				})]
+			})] }),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("ellipse", {
+				cx: "60",
+				cy: "112",
+				rx: "30",
+				ry: "6",
+				fill: "#1c1c1a",
+				opacity: "0.14"
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("g", {
+				className: working ? "off-working" : void 0,
+				children: [
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+						x: "20",
+						y: "84",
+						width: "80",
+						height: "30",
+						rx: "14",
+						fill: `url(#${gradientId}-suit)`
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
+						d: "M52 86 L60 96 L68 86 Z",
+						fill: "#fafaf8"
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
+						d: "M57 90 H63 L61.5 100 H58.5 Z",
+						fill: style.tie
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", {
+						cx: "31",
+						cy: "58",
+						r: "5",
+						fill: "#e8cbaa"
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", {
+						cx: "89",
+						cy: "58",
+						r: "5",
+						fill: "#e8cbaa"
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("ellipse", {
+						cx: "60",
+						cy: "56",
+						rx: "30",
+						ry: "32",
+						fill: `url(#${gradientId}-head)`
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
+						d: "M30 48 Q34 22 60 22 Q86 22 90 48 Q76 38 60 38 Q44 38 30 48 Z",
+						fill: style.cap
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+						x: "28",
+						y: "44",
+						width: "64",
+						height: "6",
+						rx: "3",
+						fill: style.cap
+					}),
+					brows(state),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("g", {
+						className: working ? "off-pupils" : "off-eye",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", {
+							cx: "49",
+							cy: "54",
+							r: "3.2",
+							fill: "#1c1c1a"
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", {
+							cx: "71",
+							cy: "54",
+							r: "3.2",
+							fill: "#1c1c1a"
+						})]
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("g", {
+						className: "off-eye",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("ellipse", {
+							cx: "49",
+							cy: "54",
+							rx: "7",
+							ry: "8",
+							fill: "none",
+							stroke: "#1c1c1a",
+							strokeWidth: "1.6",
+							opacity: "0.35"
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("ellipse", {
+							cx: "71",
+							cy: "54",
+							rx: "7",
+							ry: "8",
+							fill: "none",
+							stroke: "#1c1c1a",
+							strokeWidth: "1.6",
+							opacity: "0.35"
+						})]
+					}),
+					mouth(state)
+				]
+			}),
+			working ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("g", {
+				className: "off-dots",
+				fill: "#243140",
+				children: [
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", {
+						cx: "46",
+						cy: "12",
+						r: "3.4",
+						style: { animationDelay: "0ms" }
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", {
+						cx: "60",
+						cy: "8",
+						r: "3.4",
+						style: { animationDelay: "180ms" }
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", {
+						cx: "74",
+						cy: "12",
+						r: "3.4",
+						style: { animationDelay: "360ms" }
+					})
+				]
+			}) : null
+		]
+	});
 }
 var createSsrRpc = (functionId) => {
 	const url = "/_serverFn/" + functionId;
@@ -221,13 +466,6 @@ export function Ideas() {
 var STORE_KEY = "shiproom-docket-v1";
 var AUTOPILOT_KEY = "shiproom-autopilot-v1";
 var AUTOPILOT_INTERVAL_MS = 216e5;
-var ICONS = {
-	ceo: Compass,
-	cto: Cpu,
-	cfo: Landmark,
-	security: Shield,
-	legal: Scale
-};
 var fieldClass = "w-full rounded-sm border border-line bg-elevated px-3 py-2.5 text-sm text-ink placeholder:text-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 function idleSlots() {
 	return {
@@ -1044,18 +1282,17 @@ function WorkingLines({ offset }) {
 }
 function Seat({ officerId, slot, desk, deskScore, gaps }) {
 	const officer = OFFICERS.find((entry) => entry.id === officerId);
-	const Icon = ICONS[officerId];
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("li", {
 		className: "rounded-xl border border-line bg-elevated p-4",
 		children: [
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 				className: "flex items-start justify-between gap-3",
 				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-					className: "flex gap-3",
-					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Icon, {
-						className: "mt-0.5 size-4 shrink-0 text-ink",
-						strokeWidth: 1.75,
-						"aria-hidden": "true"
+					className: "flex gap-4",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(OfficerAvatar, {
+						role: officerId,
+						state: slot.state,
+						size: 76
 					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
 						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 							className: "font-mono text-xs text-subtle",

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import * as Tabs from "@radix-ui/react-tabs";
-import { Compass, Cpu, Landmark, Scale, Shield } from "lucide-react";
+import { OfficerAvatar, type AvatarState } from "@/components/shiproom/officer-avatar";
 import { probeSupabase, pullGithubRepo, reviewOfficer, TARGET_REPO_URL } from "@/lib/shiproom/api";
 import { deleteRun, getRun, listRuns, saveRun, type RunRow } from "@/lib/shiproom/runs";
 import { deskFor, fingerprint, policyGaps, scoreDesk } from "@/lib/shiproom/desk";
@@ -31,14 +31,6 @@ type Hearing = {
   fingerprint: string;
   slots: Record<RoleId, Slot>;
 };
-
-const ICONS = {
-  ceo: Compass,
-  cto: Cpu,
-  cfo: Landmark,
-  security: Shield,
-  legal: Scale,
-} as const;
 
 const fieldClass =
   "w-full rounded-sm border border-line bg-elevated px-3 py-2.5 text-sm text-ink placeholder:text-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
@@ -768,12 +760,11 @@ function Seat({
   gaps: ReturnType<typeof policyGaps> | null;
 }) {
   const officer = OFFICERS.find((entry) => entry.id === officerId)!;
-  const Icon = ICONS[officerId];
   return (
     <li className="rounded-xl border border-line bg-elevated p-4">
       <div className="flex items-start justify-between gap-3">
-        <div className="flex gap-3">
-          <Icon className="mt-0.5 size-4 shrink-0 text-ink" strokeWidth={1.75} aria-hidden="true" />
+        <div className="flex gap-4">
+          <OfficerAvatar role={officerId} state={slot.state as AvatarState} size={76} />
           <div>
             <p className="font-mono text-xs text-subtle">{officer.seat}</p>
             <h3 className="text-sm font-medium text-ink">{officer.title}</h3>

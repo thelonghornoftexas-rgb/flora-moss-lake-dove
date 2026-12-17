@@ -89,6 +89,58 @@
   }
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .officer-avatar .off-working {
+    animation: off-bob 2.4s ease-in-out infinite;
+    transform-origin: 60px 100px;
+  }
+
+  .officer-avatar .off-pupils {
+    animation: off-scan 3.2s ease-in-out infinite;
+  }
+
+  .officer-avatar .off-dots circle {
+    animation: off-dot 1.1s ease-in-out infinite;
+    transform-origin: center;
+    transform-box: fill-box;
+  }
+}
+
+@keyframes off-bob {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  25% {
+    transform: translateY(-2.5px) rotate(-2deg);
+  }
+  75% {
+    transform: translateY(-1.5px) rotate(2deg);
+  }
+}
+
+@keyframes off-scan {
+  0%,
+  100% {
+    transform: translateX(-2.5px);
+  }
+  50% {
+    transform: translateX(2.5px);
+  }
+}
+
+@keyframes off-dot {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: translateY(0);
+  }
+  50% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+
 .work-dot {
   animation: work-dot 1.2s ease-in-out infinite;
 }
