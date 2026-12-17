@@ -346,6 +346,10 @@ export const reviewOfficer = createServerFn({ method: "POST" })
     }
     const config = resolveModel();
     if (!config)
-      return { ok: false, error: "The officers are unavailable in this environment. The desk check above still stands." };
+      return {
+        ok: false,
+        error:
+          "No AI key was found, so the officers cannot write opinions. Shiproom looked for XAI_API_KEY or NVIDIA_API_KEY in this environment and found neither. Add one in the hosting settings, then redeploy. The desk check above still stands.",
+      };
     return reviewOfficerCore(data.role, data.docket, config);
   });

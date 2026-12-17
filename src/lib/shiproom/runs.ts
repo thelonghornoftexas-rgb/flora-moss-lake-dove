@@ -181,7 +181,7 @@ export const autopilotTick = createServerFn({ method: "POST" })
       }
       const docket = parseDocket(typeof last.docket === "string" ? JSON.parse(last.docket) : last.docket);
       const config = resolveModel();
-      if (!config) return { ok: false, error: "The officers are unavailable in this environment." };
+      if (!config) return { ok: false, error: "No AI key was found (XAI_API_KEY or NVIDIA_API_KEY) in this environment." };
       const settled = await Promise.all(
         ROLE_IDS.map(async (role) => {
           try {

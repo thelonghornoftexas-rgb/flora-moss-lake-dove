@@ -1,7 +1,7 @@
 import { t as createServerFn } from "./ssr.mjs";
 import { t as createServerRpc } from "./createServerRpc-A6pJPYTF.mjs";
 import { c as resolveModel, l as reviewOfficerCore, n as ROLE_IDS, o as parseDocket } from "./types-D7q7CY5C.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/api-CFNl8SWE.js
+//#region node_modules/.nitro/vite/services/ssr/assets/api-CjG4fDlZ.js
 var stamps = [];
 function spendSlot(limit) {
 	const now = Date.now();
@@ -334,7 +334,7 @@ var reviewOfficer = createServerFn({ method: "POST" }).validator((input) => {
 	const config = resolveModel();
 	if (!config) return {
 		ok: false,
-		error: "The officers are unavailable in this environment. The desk check above still stands."
+		error: "No AI key was found, so the officers cannot write opinions. Shiproom looked for XAI_API_KEY or NVIDIA_API_KEY in this environment and found neither. Add one in the hosting settings, then redeploy. The desk check above still stands."
 	};
 	return reviewOfficerCore(data.role, data.docket, config);
 });
