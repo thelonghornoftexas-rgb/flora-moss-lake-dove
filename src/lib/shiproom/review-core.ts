@@ -221,6 +221,9 @@ export async function reviewOfficerCore(role: RoleId, rawDocket: Docket, config:
       },
       { role: "user", content: packet(role, docket, hits) },
     ],
+    // Nemotron-family models: keep the answer in `content` instead of a
+    // separate reasoning stream, so the clerk can read the verdict.
+    ...(config.baseUrl.includes("nvidia") ? { chat_template_kwargs: { enable_thinking: false } } : {}),
   };
 
   let res: Response;
@@ -271,10 +274,18 @@ export async function reviewOfficerCore(role: RoleId, rawDocket: Docket, config:
       error: `The officer could not be reached (${res.status}).${cleaned ? ` The provider said: ${cleaned}` : ""} The desk check still stands.`,
     };
   }
-  const json = (await res.json()) as { choices?: { message?: { content?: string } }[] };
-  const text = json.choices?.[0]?.message?.content ?? "";
-  const report = parseReport(text, role);
-  if (!report) return { ok: false, error: "The seat answered, but the clerk could not read the opinion. Convene again." };
+  const json = (await res.json()) as {
+    choices?: { message?: { content?: string; reasoning_content?: string } }[];
+  };
+  const message = json.choices?.[0]?.message;
+  const text = message?.content ?? "";
+  const report = parseReport(text, role) ?? parseReport(message?.reasoning_content ?? "", role);
+  if (!report) {
+    const seen = text.trim()
+      ? `The answer started with: ${text.replace(/\s+/g, " ").trim().slice(0, 120)}`
+      : "The answer arrived empty — the model likely spent its whole budget thinking.";
+    return { ok: false, error: `The seat answered, but the clerk could not read the opinion. ${seen} Convene again.` };
+  }
   return { ok: true, report };
 }
 

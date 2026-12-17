@@ -17,15 +17,17 @@
 - Five officer seats each show a desk-check score (0–100 scale observed) with notes, blocks, and fixes, plus AI opinion underneath; a docket represents the connected project snapshot.
 - Board header hosts controls (autopilot toggle) without disturbing existing layout.
 - Tabs: board view plus a History tab listing last 50 hearings; a past hearing can be reopened (restores docket and opinions) or deleted; autopilot runs labeled distinctly from manual ones.
-- Graceful degradation: when the AI backend is unavailable, seats show an "unavailable in this environment" message while the deterministic desk check still renders. Error messages name exactly which env vars were checked; provider refusals surface the provider's own reason text.
+- Graceful degradation: when the AI backend is unavailable, seats show an "unavailable in this environment" message while the deterministic desk check still renders. Error messages name exactly which env vars were checked; provider refusals surface the provider's own reason text — and for parse failures, now quote the start of the received answer to aid diagnosis.
 
 ## Decisions, constraints & rationale
 
 - Stack: Vite + React; server functions follow a project convention — client-callable server functions live in plain-named files (e.g. `api.ts`), not `.server` files; client files may not import from `.server` files.
 - Hearing persistence via a database table with save/load/list/delete surface; hearings store a docket snapshot so history stays meaningful after the project changes.
 - Built-in database works with no setup (Bolt preview). Hosted-database creation is not permitted; external Postgres via `DATABASE_URL` optional, only for persistent history on Vercel.
-- **Dual LLM provider (code in place):** `XAI_API_KEY` → xAI (Grok); else `NVIDIA_API_KEY` → NVIDIA OpenAI-compatible API; optional `NVIDIA_MODEL` override. Keys live in Bolt Secrets (preview) and Vercel env vars. Never store key values in memory. xAI path deprecated (410 = retired endpoint) and effectively abandoned; user prefers Nemotron, default model `nemotron-3.5-lightning-30b` (larger option via `NVIDIA_MODEL`).
-- **Nemotron parsing fix (applied, not yet verified):** the "clerk could not read the opinion" failure was the Nemotron reasoning-before-answer quirk. Fix: (1) strip thinking/reasoning blocks before parsing; (2) roughly doubled the completion length limit so JSON verdicts aren't truncated; (3) added a smarter fallback that scans the whole answer for a verdict-shaped block (handles prose/code-fence wrapping). Failure messages made more specific.
+- **Dual LLM provider (code in place):** `XAI_API_KEY` → xAI (Grok); else `NVIDIA_API_KEY` → NVIDIA OpenAI-compatible API; optional `NVIDIA_MODEL` override. Keys live in Bolt Secrets (preview) and Vercel env vars. Never store key values in memory. xAI path deprecated (410) and effectively abandoned; user prefers Nemotron, default model `nemotron-3.5-lightning-30b`.
+- **Nemotron "thinking model" handling (two iterations, not yet verified live):**
+  - Iteration 1: strip thinking/reasoning blocks before parsing; roughly doubled completion length limit; smarter fallback scanning whole answer for verdict-shaped JSON; more specific failure messages.
+  - Iteration 2 (after "clerk could not read the opinion" recurred): root cause identified as Nemotron reasoning-before-answer consuming the entire answer budget, leaving the visible verdict empty/unfinished. Fixes: (1) explicitly disable thinking/reasoning for verdict requests via the model's supported switch; (2) read the reasoning slot as a fallback source for the verdict; (3) parse-failure errors now quote the first words of the received answer instead of a dead-end message.
 - Desk checks operate directly on project files/db: security seat can detect service-role mentions, missing RLS, and publicly readable tables via anon-key probe (`probeSupabase`); legal seat checks policy documents (privacy, terms, refunds, CAN-SPAM, age, CCPA/CPRA, copyright, AI disclosure). Secret handling: GitHub tokens and Supabase keys used once per action, never written into the docket.
 - True background autopilot: shared review core used by UI and `autopilotTick` in `runs.ts`, meant for external scheduler (e.g. cron-job.org / GitHub Actions) POSTing every 6 hours; protected by optional `AUTOPILOT_KEY`. In-page fallback: re-convene every 6 hours + catch-up on open.
 - Bolt publish limitation (confirmed): Bolt hosting is static-only; app deployed to Vercel instead.
@@ -34,7 +36,7 @@
 
 ## Open questions & assumptions
 
-- **Nemotron parsing fix not yet verified live:** user must Redeploy on Vercel, then convene the board. All five seats should show real opinions; if one still fails, its now-more-specific error should be captured here for the next fix iteration.
+- **Nemotron thinking-fix (iteration 2) not yet verified live:** user must Redeploy on Vercel, then convene the board. Success = all five seats show real opinions. If a seat still fails, its error now quotes the answer start — capture that message here for the next iteration.
 - Has `DATABASE_URL` been set on Vercel? Until then, hearing history there is not persistent.
 - Is `AUTOPILOT_KEY` set and an external cron configured? Until then, only in-page autopilot runs.
 - Which route for connecting a target project: temporary public repo, folder drop, or fine-grained GitHub token ("Contents: Read", used once, not stored — verify handling)?

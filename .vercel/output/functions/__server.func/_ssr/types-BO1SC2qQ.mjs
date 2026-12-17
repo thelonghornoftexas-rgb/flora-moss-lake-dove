@@ -1,4 +1,4 @@
-//#region node_modules/.nitro/vite/services/ssr/assets/types-Sfc8R1IN.js
+//#region node_modules/.nitro/vite/services/ssr/assets/types-BO1SC2qQ.js
 function item(severity, title, detail) {
 	return {
 		severity,
@@ -389,7 +389,8 @@ async function reviewOfficerCore(role, rawDocket, config) {
 		}, {
 			role: "user",
 			content: packet(role, docket, hits)
-		}]
+		}],
+		...config.baseUrl.includes("nvidia") ? { chat_template_kwargs: { enable_thinking: false } } : {}
 	};
 	let res;
 	try {
@@ -431,10 +432,12 @@ async function reviewOfficerCore(role, rawDocket, config) {
 			error: `The officer could not be reached (${res.status}).${cleaned ? ` The provider said: ${cleaned}` : ""} The desk check still stands.`
 		};
 	}
-	const report = parseReport((await res.json()).choices?.[0]?.message?.content ?? "", role);
+	const message = (await res.json()).choices?.[0]?.message;
+	const text = message?.content ?? "";
+	const report = parseReport(text, role) ?? parseReport(message?.reasoning_content ?? "", role);
 	if (!report) return {
 		ok: false,
-		error: "The seat answered, but the clerk could not read the opinion. Convene again."
+		error: `The seat answered, but the clerk could not read the opinion. ${text.trim() ? `The answer started with: ${text.replace(/\s+/g, " ").trim().slice(0, 120)}` : "The answer arrived empty — the model likely spent its whole budget thinking."} Convene again.`
 	};
 	return {
 		ok: true,
