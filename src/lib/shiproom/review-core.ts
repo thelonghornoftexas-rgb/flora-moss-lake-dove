@@ -90,15 +90,61 @@ export function asVerdict(value: unknown): Verdict {
   return value === "ship" || value === "fix" || value === "block" ? value : "fix";
 }
 
+function balancedJsonObjects(text: string): unknown[] {
+  const cleaned = text
+    .replace(/<think>[\s\S]*?<\/think>/g, "")
+    .replace(/<\|?reasoning[\s\S]*?<\/?\|?(?:reasoning|think)\|?>/g, "")
+    .replace(/```(?:json)?/g, "");
+  const found: unknown[] = [];
+  for (let i = 0; i < cleaned.length; i++) {
+    if (cleaned[i] !== "{") continue;
+    let depth = 0;
+    let inString = false;
+    let escaped = false;
+    for (let j = i; j < cleaned.length; j++) {
+      const ch = cleaned[j];
+      if (inString) {
+        if (escaped) escaped = false;
+        else if (ch === "\\") escaped = true;
+        else if (ch === '"') inString = false;
+        continue;
+      }
+      if (ch === '"') inString = true;
+      else if (ch === "{") depth++;
+      else if (ch === "}") {
+        depth--;
+        if (depth === 0) {
+          try {
+            found.push(JSON.parse(cleaned.slice(i, j + 1)));
+          } catch {
+            /* not valid JSON on its own — skip */
+          }
+          i = j;
+          break;
+        }
+      }
+    }
+    if (found.length >= 4) break;
+  }
+  return found;
+}
+
 export function parseReport(raw: string, role: RoleId): OfficerReport | null {
-  const start = raw.indexOf("{");
-  const end = raw.lastIndexOf("}");
-  if (start < 0 || end <= start) return null;
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(raw.slice(start, end + 1));
-  } catch {
-    return null;
+  const trimmed = raw.replace(/<think>[\s\S]*?<\/think>/g, "").trim();
+  const start = trimmed.indexOf("{");
+  const end = trimmed.lastIndexOf("}");
+  let parsed: unknown = null;
+  if (start >= 0 && end > start) {
+    try {
+      parsed = JSON.parse(trimmed.slice(start, end + 1));
+    } catch {
+      parsed = null;
+    }
+  }
+  // Reasoning models often wrap or precede the JSON with prose. Fall back to
+  // scanning balanced braces and taking the first object that looks like a report.
+  if (!parsed || typeof parsed !== "object" || !("verdict" in (parsed as object))) {
+    parsed = balancedJsonObjects(trimmed).find((entry) => entry && typeof entry === "object" && "verdict" in (entry as object)) ?? null;
   }
   if (!parsed || typeof parsed !== "object") return null;
   const src = parsed as Record<string, unknown>;
@@ -167,7 +213,7 @@ export async function reviewOfficerCore(role: RoleId, rawDocket: Docket, config:
   const body = {
     model: "grok-4.5",
     temperature: 0.2,
-    max_tokens: 900,
+    max_tokens: 2000,
     messages: [
       {
         role: "system",

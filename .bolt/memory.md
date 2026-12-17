@@ -5,7 +5,7 @@
 - App is a private back-office ("Shiproom"): an AI company board (CEO, CTO, CFO, Security, Legal) that reviews the user's other Bolt projects by repo link or file drop.
 - Explicitly internal-only — end users of the target projects must never see this app or its output.
 - Goal: operate/analyze the connected Bolt project autonomously "while the user sleeps or works," not just on-demand.
-- Connection model to target projects is one-directional and read-only: target apps sync to GitHub via Bolt; Shiproom pulls the repo URL. Nothing is ever added to the target app.
+- Connection model is one-directional and read-only: target apps sync to GitHub via Bolt; Shiproom pulls the repo URL. Nothing is ever added to the target app.
 - Each officer seat = two layers: a deterministic "desk check" (fixed, no model call) plus an AI-written opinion. Desk checks are not a pen test; legal seat is explicitly not legal advice.
 
 ## Brand personality & voice
@@ -24,9 +24,8 @@
 - Stack: Vite + React; server functions follow a project convention — client-callable server functions live in plain-named files (e.g. `api.ts`), not `.server` files; client files may not import from `.server` files.
 - Hearing persistence via a database table with save/load/list/delete surface; hearings store a docket snapshot so history stays meaningful after the project changes.
 - Built-in database works with no setup (Bolt preview). Hosted-database creation is not permitted; external Postgres via `DATABASE_URL` optional, only for persistent history on Vercel.
-- **Dual LLM provider (code in place):** `XAI_API_KEY` → xAI (Grok); else `NVIDIA_API_KEY` → NVIDIA OpenAI-compatible API; optional `NVIDIA_MODEL` override. Keys live in Bolt Secrets (preview) and Vercel Settings → Environment Variables + Redeploy. Never store key values in memory.
-- **Nemotron switch (current state):** user has added an `NVIDIA_API_KEY` on Vercel and prefers Nemotron over Llama. Default model changed to `nemotron-3.5-lightning-30b` (NVIDIA free API); a larger option exists via `NVIDIA_MODEL` override. xAI path deprecated (410 = retired endpoint/model) and effectively abandoned.
-- Known Nemotron quirk to watch: the model tends to explain reasoning before answering, which can break opinion parsing ("clerk could not read the opinion") — answer-format handling may need adjustment.
+- **Dual LLM provider (code in place):** `XAI_API_KEY` → xAI (Grok); else `NVIDIA_API_KEY` → NVIDIA OpenAI-compatible API; optional `NVIDIA_MODEL` override. Keys live in Bolt Secrets (preview) and Vercel env vars. Never store key values in memory. xAI path deprecated (410 = retired endpoint) and effectively abandoned; user prefers Nemotron, default model `nemotron-3.5-lightning-30b` (larger option via `NVIDIA_MODEL`).
+- **Nemotron parsing fix (applied, not yet verified):** the "clerk could not read the opinion" failure was the Nemotron reasoning-before-answer quirk. Fix: (1) strip thinking/reasoning blocks before parsing; (2) roughly doubled the completion length limit so JSON verdicts aren't truncated; (3) added a smarter fallback that scans the whole answer for a verdict-shaped block (handles prose/code-fence wrapping). Failure messages made more specific.
 - Desk checks operate directly on project files/db: security seat can detect service-role mentions, missing RLS, and publicly readable tables via anon-key probe (`probeSupabase`); legal seat checks policy documents (privacy, terms, refunds, CAN-SPAM, age, CCPA/CPRA, copyright, AI disclosure). Secret handling: GitHub tokens and Supabase keys used once per action, never written into the docket.
 - True background autopilot: shared review core used by UI and `autopilotTick` in `runs.ts`, meant for external scheduler (e.g. cron-job.org / GitHub Actions) POSTing every 6 hours; protected by optional `AUTOPILOT_KEY`. In-page fallback: re-convene every 6 hours + catch-up on open.
 - Bolt publish limitation (confirmed): Bolt hosting is static-only; app deployed to Vercel instead.
@@ -35,10 +34,10 @@
 
 ## Open questions & assumptions
 
-- **NVIDIA/Nemotron path not yet verified live:** user must Redeploy on Vercel, then convene the board. Watch for the Nemotron reasoning-before-answer parsing issue; if seen, adjust opinion format handling.
+- **Nemotron parsing fix not yet verified live:** user must Redeploy on Vercel, then convene the board. All five seats should show real opinions; if one still fails, its now-more-specific error should be captured here for the next fix iteration.
 - Has `DATABASE_URL` been set on Vercel? Until then, hearing history there is not persistent.
 - Is `AUTOPILOT_KEY` set and an external cron configured? Until then, only in-page autopilot runs.
 - Which route for connecting a target project: temporary public repo, folder drop, or fine-grained GitHub token ("Contents: Read", used once, not stored — verify handling)?
-- Security desk already surfaced real findings in the user's target app (service-role mention, missing RLS, readable table) — user may act on these; rotation of any pasted service-role key advised.
+- Security desk already surfaced real findings in the target app (service-role mention, missing RLS, readable table) — user may act on these; rotation of any pasted service-role key advised.
 - Optional Security review path: user may paste target project's Supabase URL + anon public key on the Database tab; assume anon key is safe to expose by design.
 - No `.bolt/prompt` exists yet; no explicit global instructions stored there.

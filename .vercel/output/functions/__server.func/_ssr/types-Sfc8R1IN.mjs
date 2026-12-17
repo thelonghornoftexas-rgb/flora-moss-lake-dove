@@ -1,4 +1,4 @@
-//#region node_modules/.nitro/vite/services/ssr/assets/types-SJ0lIfOf.js
+//#region node_modules/.nitro/vite/services/ssr/assets/types-Sfc8R1IN.js
 function item(severity, title, detail) {
 	return {
 		severity,
@@ -272,16 +272,50 @@ function asSeverity(value) {
 function asVerdict(value) {
 	return value === "ship" || value === "fix" || value === "block" ? value : "fix";
 }
-function parseReport(raw, role) {
-	const start = raw.indexOf("{");
-	const end = raw.lastIndexOf("}");
-	if (start < 0 || end <= start) return null;
-	let parsed;
-	try {
-		parsed = JSON.parse(raw.slice(start, end + 1));
-	} catch {
-		return null;
+function balancedJsonObjects(text) {
+	const cleaned = text.replace(/<think>[\s\S]*?<\/think>/g, "").replace(/<\|?reasoning[\s\S]*?<\/?\|?(?:reasoning|think)\|?>/g, "").replace(/```(?:json)?/g, "");
+	const found = [];
+	for (let i = 0; i < cleaned.length; i++) {
+		if (cleaned[i] !== "{") continue;
+		let depth = 0;
+		let inString = false;
+		let escaped = false;
+		for (let j = i; j < cleaned.length; j++) {
+			const ch = cleaned[j];
+			if (inString) {
+				if (escaped) escaped = false;
+				else if (ch === "\\") escaped = true;
+				else if (ch === "\"") inString = false;
+				continue;
+			}
+			if (ch === "\"") inString = true;
+			else if (ch === "{") depth++;
+			else if (ch === "}") {
+				depth--;
+				if (depth === 0) {
+					try {
+						found.push(JSON.parse(cleaned.slice(i, j + 1)));
+					} catch {}
+					i = j;
+					break;
+				}
+			}
+		}
+		if (found.length >= 4) break;
 	}
+	return found;
+}
+function parseReport(raw, role) {
+	const trimmed = raw.replace(/<think>[\s\S]*?<\/think>/g, "").trim();
+	const start = trimmed.indexOf("{");
+	const end = trimmed.lastIndexOf("}");
+	let parsed = null;
+	if (start >= 0 && end > start) try {
+		parsed = JSON.parse(trimmed.slice(start, end + 1));
+	} catch {
+		parsed = null;
+	}
+	if (!parsed || typeof parsed !== "object" || !("verdict" in parsed)) parsed = balancedJsonObjects(trimmed).find((entry) => entry && typeof entry === "object" && "verdict" in entry) ?? null;
 	if (!parsed || typeof parsed !== "object") return null;
 	const src = parsed;
 	const findingsIn = Array.isArray(src.findings) ? src.findings : [];
@@ -348,7 +382,7 @@ async function reviewOfficerCore(role, rawDocket, config) {
 	const body = {
 		model: "grok-4.5",
 		temperature: .2,
-		max_tokens: 900,
+		max_tokens: 2e3,
 		messages: [{
 			role: "system",
 			content: `${SEAT_BRIEF[role]} Speak in plain sentences. Cite file names only if they appear. Do not invent files, statutes’ dollar thresholds, or prices. Return one JSON object and nothing else, with keys verdict (ship|fix|block), score (0-100), headline, summary, findings (max 5 of {severity: block|warn|note, title, detail, fix}).`
