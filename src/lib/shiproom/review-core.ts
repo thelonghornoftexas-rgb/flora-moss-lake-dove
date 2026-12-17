@@ -147,7 +147,7 @@ export function resolveModel(): ModelConfig | null {
     return {
       apiKey: nvidia,
       baseUrl: "https://integrate.api.nvidia.com/v1",
-      model: process.env.NVIDIA_MODEL || "meta/llama-3.3-70b-instruct",
+      model: process.env.NVIDIA_MODEL || "nvidia/nemotron-3.5-lightning-30b-a3b",
     };
   return null;
 }

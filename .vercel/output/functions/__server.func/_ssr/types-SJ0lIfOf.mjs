@@ -1,4 +1,4 @@
-//#region node_modules/.nitro/vite/services/ssr/assets/types-ZgeR7ozr.js
+//#region node_modules/.nitro/vite/services/ssr/assets/types-SJ0lIfOf.js
 function item(severity, title, detail) {
 	return {
 		severity,
@@ -326,7 +326,7 @@ function resolveModel() {
 	if (nvidia) return {
 		apiKey: nvidia,
 		baseUrl: "https://integrate.api.nvidia.com/v1",
-		model: process.env.NVIDIA_MODEL || "meta/llama-3.3-70b-instruct"
+		model: process.env.NVIDIA_MODEL || "nvidia/nemotron-3.5-lightning-30b-a3b"
 	};
 	return null;
 }
