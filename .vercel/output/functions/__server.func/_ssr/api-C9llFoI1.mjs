@@ -1,7 +1,7 @@
 import { t as createServerFn } from "./ssr.mjs";
 import { t as createServerRpc } from "./createServerRpc-A6pJPYTF.mjs";
-import { c as reviewOfficerCore, n as ROLE_IDS, o as parseDocket } from "./types-BCiczoft.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/api-auD32-fF.js
+import { c as reviewOfficerCore, n as ROLE_IDS, o as parseDocket } from "./types-CXYM6f_g.mjs";
+//#region node_modules/.nitro/vite/services/ssr/assets/api-C9llFoI1.js
 var stamps = [];
 function spendSlot(limit) {
 	const now = Date.now();
@@ -34,6 +34,31 @@ function parseGithubUrl(raw) {
 		repo
 	};
 }
+var TARGET_REPO_URL = "https://github.com/thelonghornoftexas-rgb/my-bolt-project";
+function fetchWithRetry(url, init, attempts = 3) {
+	return async function run(triesLeft) {
+		try {
+			return await fetch(url, init);
+		} catch (err) {
+			if (triesLeft <= 1) throw err;
+			await new Promise((resolve) => setTimeout(resolve, 800 * (attempts - triesLeft + 1)));
+			return run(triesLeft - 1);
+		}
+	}(attempts);
+}
+async function githubFetch(path, token, accept = "application/vnd.github+json") {
+	const headers = {
+		Accept: accept,
+		"User-Agent": "Shiproom",
+		"X-GitHub-Api-Version": "2022-11-28"
+	};
+	if (token) headers.Authorization = `Bearer ${token}`;
+	return fetchWithRetry(`https://api.github.com${path}`, {
+		headers,
+		redirect: "error",
+		signal: AbortSignal.timeout(15e3)
+	});
+}
 function fileScore(path) {
 	const p = path.toLowerCase();
 	if (p.includes("node_modules/") || p.includes("/dist/") || p.startsWith("dist/") || p.includes(".lock") || p.endsWith(".png") || p.endsWith(".jpg") || p.endsWith(".webp") || p.endsWith(".gif") || p.endsWith(".svg") || p.endsWith(".map")) return -1;
@@ -49,19 +74,6 @@ function fileScore(path) {
 	if (/\.(tsx|ts|jsx|js|vue|css|md|json|html)$/.test(p)) score += 8;
 	return score;
 }
-async function githubFetch(path, token, accept = "application/vnd.github+json") {
-	const headers = {
-		Accept: accept,
-		"User-Agent": "Shiproom",
-		"X-GitHub-Api-Version": "2022-11-28"
-	};
-	if (token) headers.Authorization = `Bearer ${token}`;
-	return fetch(`https://api.github.com${path}`, {
-		headers,
-		redirect: "error",
-		signal: AbortSignal.timeout(12e3)
-	});
-}
 var pullGithubRepo_createServerFn_handler = createServerRpc({
 	id: "47bdea0080cee0e27cbcac788399e6b0f00ff3b34d3b2a659bb8824c36c0b433",
 	name: "pullGithubRepo",
@@ -70,12 +82,9 @@ var pullGithubRepo_createServerFn_handler = createServerRpc({
 var pullGithubRepo = createServerFn({ method: "POST" }).validator((input) => {
 	if (!input || typeof input !== "object") throw new Error("Invalid request");
 	const src = input;
-	const url = clip(src.url, 300).trim();
-	const token = clip(src.token, 280).trim();
-	if (!url) throw new Error("Paste the GitHub URL Bolt synced to");
 	return {
-		url,
-		token
+		url: clip(src.url, 300).trim() || TARGET_REPO_URL,
+		token: clip(src.token, 280).trim()
 	};
 }).handler(pullGithubRepo_createServerFn_handler, async ({ data }) => {
 	if (!spendSlot(30)) return {

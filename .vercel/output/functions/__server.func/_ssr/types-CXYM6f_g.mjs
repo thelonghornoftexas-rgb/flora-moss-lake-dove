@@ -1,4 +1,4 @@
-//#region node_modules/.nitro/vite/services/ssr/assets/types-BCiczoft.js
+//#region node_modules/.nitro/vite/services/ssr/assets/types-CXYM6f_g.js
 function item(severity, title, detail) {
 	return {
 		severity,
@@ -339,19 +339,11 @@ async function reviewOfficerCore(role, rawDocket, apiKey) {
 	};
 	let res;
 	try {
-		res = await fetch("https://api.x.ai/v1/chat/completions", {
-			method: "POST",
-			headers: {
-				"Content-Type": "application/json",
-				Authorization: `Bearer ${apiKey}`
-			},
-			body: JSON.stringify(body),
-			signal: AbortSignal.timeout(45e3)
-		});
+		res = await modelFetch(body, apiKey);
 	} catch {
 		return {
 			ok: false,
-			error: "The officer did not answer in time. Convene again."
+			error: "The seat could not reach the model after repeated tries. If you are viewing the preview, the officers can only write opinions once the app is deployed. The desk check above still stands."
 		};
 	}
 	if (!res.ok) {
@@ -370,12 +362,30 @@ async function reviewOfficerCore(role, rawDocket, apiKey) {
 	const report = parseReport((await res.json()).choices?.[0]?.message?.content ?? "", role);
 	if (!report) return {
 		ok: false,
-		error: "The officer answered in a form Shiproom could not read. Convene again."
+		error: "The seat answered, but the clerk could not read the opinion. Convene again."
 	};
 	return {
 		ok: true,
 		report
 	};
+}
+async function modelFetch(body, apiKey) {
+	let lastError = null;
+	for (let attempt = 0; attempt < 2; attempt++) try {
+		return await fetch("https://api.x.ai/v1/chat/completions", {
+			method: "POST",
+			headers: {
+				"Content-Type": "application/json",
+				Authorization: `Bearer ${apiKey}`
+			},
+			body: JSON.stringify(body),
+			signal: AbortSignal.timeout(4e4)
+		});
+	} catch (err) {
+		lastError = err;
+		if (attempt === 0) await new Promise((resolve) => setTimeout(resolve, 900));
+	}
+	throw lastError;
 }
 var ROLE_IDS = [
 	"ceo",
@@ -435,6 +445,7 @@ function emptyCollects() {
 		ai: false
 	};
 }
+var DEFAULT_REPO_URL = "https://github.com/thelonghornoftexas-rgb/my-bolt-project";
 function emptyDocket() {
 	return {
 		appName: "",
@@ -447,7 +458,7 @@ function emptyDocket() {
 		schemaSql: "",
 		policies: "",
 		probeNotes: "",
-		githubUrl: ""
+		githubUrl: DEFAULT_REPO_URL
 	};
 }
 //#endregion

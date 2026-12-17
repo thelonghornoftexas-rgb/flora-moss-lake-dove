@@ -88,3 +88,19 @@
     opacity: 0.45;
   }
 }
+
+.work-dot {
+  animation: work-dot 1.2s ease-in-out infinite;
+}
+
+@keyframes work-dot {
+  0%,
+  100% {
+    transform: scale(0.7);
+    opacity: 0.4;
+  }
+  50% {
+    transform: scale(1.15);
+    opacity: 1;
+  }
+}

@@ -2,10 +2,10 @@ import { o as __toESM } from "../_runtime.mjs";
 import { a as require_jsx_runtime, o as require_react } from "../_libs/@radix-ui/react-collection+[...].mjs";
 import { H as isRedirect, y as useRouter } from "../_libs/@tanstack/react-router+[...].mjs";
 import { n as TSS_SERVER_FUNCTION, r as getServerFnById, t as createServerFn } from "./ssr.mjs";
-import { a as fingerprint, i as emptyDocket, l as scoreDesk, n as ROLE_IDS, o as parseDocket, r as deskFor, s as policyGaps, t as COLLECT_FIELDS } from "./types-BCiczoft.mjs";
+import { a as fingerprint, i as emptyDocket, l as scoreDesk, n as ROLE_IDS, o as parseDocket, r as deskFor, s as policyGaps, t as COLLECT_FIELDS } from "./types-CXYM6f_g.mjs";
 import { a as Cpu, i as Landmark, n as Shield, o as Compass, r as Scale } from "../_libs/lucide-react.mjs";
 import { i as TabsTrigger, n as TabsContent, r as TabsList, t as Tabs } from "../_libs/radix-ui__react-tabs.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/routes-BvwlKPoS.js
+//#region node_modules/.nitro/vite/services/ssr/assets/routes-HbbjrcgX.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 function useServerFn(serverFn) {
@@ -42,15 +42,13 @@ function clip(value, max) {
 function isRole(value) {
 	return ROLE_IDS.includes(value);
 }
+var TARGET_REPO_URL = "https://github.com/thelonghornoftexas-rgb/my-bolt-project";
 var pullGithubRepo = createServerFn({ method: "POST" }).validator((input) => {
 	if (!input || typeof input !== "object") throw new Error("Invalid request");
 	const src = input;
-	const url = clip(src.url, 300).trim();
-	const token = clip(src.token, 280).trim();
-	if (!url) throw new Error("Paste the GitHub URL Bolt synced to");
 	return {
-		url,
-		token
+		url: clip(src.url, 300).trim() || "https://github.com/thelonghornoftexas-rgb/my-bolt-project",
+		token: clip(src.token, 280).trim()
 	};
 }).handler(createSsrRpc("47bdea0080cee0e27cbcac788399e6b0f00ff3b34d3b2a659bb8824c36c0b433"));
 var probeSupabase = createServerFn({ method: "POST" }).validator((input) => {
@@ -271,7 +269,6 @@ function ShiproomApp() {
 	const [docket, setDocket] = (0, import_react.useState)(emptyDocket);
 	const [hydrated, setHydrated] = (0, import_react.useState)(false);
 	const [tab, setTab] = (0, import_react.useState)("wire");
-	const [token, setToken] = (0, import_react.useState)("");
 	const [projectUrl, setProjectUrl] = (0, import_react.useState)("");
 	const [anonKey, setAnonKey] = (0, import_react.useState)("");
 	const [pullNote, setPullNote] = (0, import_react.useState)("");
@@ -380,17 +377,16 @@ function ShiproomApp() {
 		setBusy("pull");
 		setPullNote("");
 		try {
-			const result = await pullRepo({ data: {
-				url: docket.githubUrl,
-				token
-			} });
+			const result = await pullRepo({ data: { url: TARGET_REPO_URL } });
 			if (!result.ok) {
 				setPullNote(result.error);
 				return;
 			}
-			patch({ code: result.code });
-			setToken("");
-			setPullNote(`Pulled ${result.files.length} file${result.files.length === 1 ? "" : "s"}. The token was not saved.`);
+			patch({
+				code: result.code,
+				githubUrl: TARGET_REPO_URL
+			});
+			setPullNote(`Pulled ${result.files.length} file${result.files.length === 1 ? "" : "s"} from the repository.`);
 			setTab("code");
 		} catch {
 			setPullNote("The pull failed before GitHub answered.");
@@ -472,7 +468,7 @@ function ShiproomApp() {
 			} catch {
 				slot = {
 					state: "error",
-					message: "This seat did not answer."
+					message: "The seat could not be reached. If you are in the preview, the officers can only write opinions once the app is deployed. The desk check above still stands."
 				};
 			}
 			if (generation.current !== id) return null;
@@ -617,7 +613,6 @@ function ShiproomApp() {
 									fingerprint: "",
 									slots: idleSlots()
 								});
-								setToken("");
 								setAnonKey("");
 								setProjectUrl("");
 								setPullNote("");
@@ -714,18 +709,15 @@ function ShiproomApp() {
 								value: "code",
 								className: "space-y-3 pt-4",
 								children: [
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Field, {
-										label: "GitHub repository",
-										value: docket.githubUrl,
-										onChange: (githubUrl) => patch({ githubUrl }),
-										placeholder: "https://github.com/you/your-bolt-app"
-									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Field, {
-										label: "Fine-grained token, private repos only",
-										value: token,
-										onChange: setToken,
-										placeholder: "Not saved. Contents: Read, this repo only.",
-										secret: true
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+										className: "rounded-sm border border-line bg-wash px-3 py-2.5",
+										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+											className: "text-xs font-medium uppercase tracking-wide text-subtle",
+											children: "Connected repository"
+										}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+											className: "mt-1 break-all font-mono text-sm text-ink",
+											children: TARGET_REPO_URL
+										})]
 									}),
 									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 										className: "flex flex-wrap gap-2",
@@ -931,8 +923,8 @@ function ShiproomApp() {
 }
 function boardBanner(docket, desks, hearing, reading) {
 	if (reading) return {
-		title: "Five seats, reading separately.",
-		detail: "They do not share a single answer. A hold from security or legal stops a launch even if the others like the product."
+		title: "The board is in session.",
+		detail: `${docket.appName || "Your project"} is on the table. All five officers are reading it now; opinions appear seat by seat as each finishes.`
 	};
 	const reports = OFFICERS.map((officer) => hearing.slots[officer.id]).filter((slot) => slot.state === "ready");
 	const hardDesk = (docket.appName.trim().length > 1 || docket.oneLiner.trim().length > 12 || docket.code.trim().length > 40 || docket.schemaSql.trim().length > 40 || docket.policies.trim().length > 40) && ["security", "legal"].some((role) => desks[role].some((entry) => entry.severity === "block"));
@@ -968,7 +960,7 @@ function WireSteps() {
 				{
 					n: "01",
 					title: "Codebase, from Bolt to GitHub",
-					body: "In the Bolt project, use the GitHub icon and create a repository. Bolt commits when a change builds, and the repo becomes the copy Shiproom can read. Paste https://github.com/you/repo on the Code tab and pull. Public repos need nothing else. Private repos need a fine-grained GitHub token with Contents: Read on that one repository. It is sent once and not stored."
+					body: "The board is already wired to one repository: my-bolt-project. Press Pull repository on the Code tab and Shiproom reads its files straight from GitHub. If the repo is private, open it on GitHub and set it to public for the review — no token needed."
 				},
 				{
 					n: "02",
@@ -1028,6 +1020,26 @@ function Area({ label, value, onChange, placeholder, tall }) {
 			placeholder,
 			onChange: (event) => onChange(event.target.value)
 		})]
+	});
+}
+var WORK_LINES = [
+	"Reading the docket…",
+	"Going through the source files…",
+	"Checking the schema…",
+	"Comparing notes with the desk…",
+	"Drafting the opinion…"
+];
+function WorkingLines({ offset }) {
+	const lines = WORK_LINES.map((line, index) => {
+		return (WORK_LINES[(index + offset) % WORK_LINES.length] ?? "") || line;
+	});
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("ul", {
+		className: "space-y-1.5",
+		children: lines.map((line, index) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("li", {
+			className: `pending-label flex items-center gap-2 text-sm ${index === 0 ? "text-ink" : "text-subtle"}`,
+			style: index > 0 ? { animationDelay: `${index * 220}ms` } : void 0,
+			children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: `work-dot inline-block size-1.5 shrink-0 rounded-full ${index === 0 ? "bg-accent" : "bg-line"}` }), line]
+		}, line))
 	});
 }
 function Seat({ officerId, slot, desk, deskScore, gaps }) {
@@ -1117,10 +1129,7 @@ function Seat({ officerId, slot, desk, deskScore, gaps }) {
 						className: "text-sm text-subtle",
 						children: "Not convened."
 					}) : null,
-					slot.state === "loading" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-						className: "pending-label text-sm text-muted",
-						children: "Reading the docket…"
-					}) : null,
+					slot.state === "loading" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(WorkingLines, { offset: OFFICERS.findIndex((entry) => entry.id === officerId) }) : null,
 					slot.state === "error" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 						className: "text-sm text-block",
 						children: slot.message

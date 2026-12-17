@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import * as Tabs from "@radix-ui/react-tabs";
 import { Compass, Cpu, Landmark, Scale, Shield } from "lucide-react";
-import { probeSupabase, pullGithubRepo, reviewOfficer } from "@/lib/shiproom/api";
+import { probeSupabase, pullGithubRepo, reviewOfficer, TARGET_REPO_URL } from "@/lib/shiproom/api";
 import { deleteRun, getRun, listRuns, saveRun, type RunRow } from "@/lib/shiproom/runs";
 import { deskFor, fingerprint, policyGaps, scoreDesk } from "@/lib/shiproom/desk";
 import { OFFICERS } from "@/lib/shiproom/officers";
@@ -83,7 +83,6 @@ export function ShiproomApp() {
   const [docket, setDocket] = useState<Docket>(emptyDocket);
   const [hydrated, setHydrated] = useState(false);
   const [tab, setTab] = useState("wire");
-  const [token, setToken] = useState("");
   const [projectUrl, setProjectUrl] = useState("");
   const [anonKey, setAnonKey] = useState("");
   const [pullNote, setPullNote] = useState("");
@@ -186,14 +185,13 @@ export function ShiproomApp() {
     setBusy("pull");
     setPullNote("");
     try {
-      const result = await pullRepo({ data: { url: docket.githubUrl, token } });
+      const result = await pullRepo({ data: { url: TARGET_REPO_URL } });
       if (!result.ok) {
         setPullNote(result.error);
         return;
       }
-      patch({ code: result.code });
-      setToken("");
-      setPullNote(`Pulled ${result.files.length} file${result.files.length === 1 ? "" : "s"}. The token was not saved.`);
+      patch({ code: result.code, githubUrl: TARGET_REPO_URL });
+      setPullNote(`Pulled ${result.files.length} file${result.files.length === 1 ? "" : "s"} from the repository.`);
       setTab("code");
     } catch {
       setPullNote("The pull failed before GitHub answered.");
@@ -259,7 +257,10 @@ export function ShiproomApp() {
           const result = await askOfficer({ data: { role: officer.id, docket: snapshot } });
           slot = result.ok ? { state: "ready", report: result.report } : { state: "error", message: result.error };
         } catch {
-          slot = { state: "error", message: "This seat did not answer." };
+          slot = {
+            state: "error",
+            message: "The seat could not be reached. If you are in the preview, the officers can only write opinions once the app is deployed. The desk check above still stands.",
+          };
         }
         if (generation.current !== id) return null;
         setHearing((prev) => ({
@@ -383,7 +384,6 @@ export function ShiproomApp() {
               onClick={() => {
                 setDocket(emptyDocket());
                 setHearing({ fingerprint: "", slots: idleSlots() });
-                setToken("");
                 setAnonKey("");
                 setProjectUrl("");
                 setPullNote("");
@@ -451,19 +451,10 @@ export function ShiproomApp() {
             </Tabs.Content>
 
             <Tabs.Content value="code" className="space-y-3 pt-4">
-              <Field
-                label="GitHub repository"
-                value={docket.githubUrl}
-                onChange={(githubUrl) => patch({ githubUrl })}
-                placeholder="https://github.com/you/your-bolt-app"
-              />
-              <Field
-                label="Fine-grained token, private repos only"
-                value={token}
-                onChange={setToken}
-                placeholder="Not saved. Contents: Read, this repo only."
-                secret
-              />
+              <div className="rounded-sm border border-line bg-wash px-3 py-2.5">
+                <p className="text-xs font-medium uppercase tracking-wide text-subtle">Connected repository</p>
+                <p className="mt-1 break-all font-mono text-sm text-ink">{TARGET_REPO_URL}</p>
+              </div>
               <div className="flex flex-wrap gap-2">
                 <button type="button" onClick={onPull} disabled={busy === "pull"} className="min-h-11 rounded-sm bg-accent px-4 text-sm font-medium text-accent-fg disabled:opacity-50">
                   {busy === "pull" ? "Pulling" : "Pull repository"}
@@ -591,8 +582,8 @@ function boardBanner(
 ): { title: string; detail: string } {
   if (reading) {
     return {
-      title: "Five seats, reading separately.",
-      detail: "They do not share a single answer. A hold from security or legal stops a launch even if the others like the product.",
+      title: "The board is in session.",
+      detail: `${docket.appName || "Your project"} is on the table. All five officers are reading it now; opinions appear seat by seat as each finishes.`,
     };
   }
   const reports = OFFICERS.map((officer) => hearing.slots[officer.id]).filter((slot) => slot.state === "ready");
@@ -642,7 +633,7 @@ function WireSteps() {
     {
       n: "01",
       title: "Codebase, from Bolt to GitHub",
-      body: "In the Bolt project, use the GitHub icon and create a repository. Bolt commits when a change builds, and the repo becomes the copy Shiproom can read. Paste https://github.com/you/repo on the Code tab and pull. Public repos need nothing else. Private repos need a fine-grained GitHub token with Contents: Read on that one repository. It is sent once and not stored.",
+      body: "The board is already wired to one repository: my-bolt-project. Press Pull repository on the Code tab and Shiproom reads its files straight from GitHub. If the repo is private, open it on GitHub and set it to public for the review — no token needed.",
     },
     {
       n: "02",
@@ -734,6 +725,35 @@ function Area({
   );
 }
 
+const WORK_LINES = [
+  "Reading the docket…",
+  "Going through the source files…",
+  "Checking the schema…",
+  "Comparing notes with the desk…",
+  "Drafting the opinion…",
+] as const;
+
+function WorkingLines({ offset }: { offset: number }) {
+  const lines = WORK_LINES.map((line, index) => {
+    const shifted = WORK_LINES[(index + offset) % WORK_LINES.length] ?? "";
+    return shifted || line;
+  });
+  return (
+    <ul className="space-y-1.5">
+      {lines.map((line, index) => (
+        <li
+          key={line}
+          className={`pending-label flex items-center gap-2 text-sm ${index === 0 ? "text-ink" : "text-subtle"}`}
+          style={index > 0 ? { animationDelay: `${index * 220}ms` } : undefined}
+        >
+          <span className={`work-dot inline-block size-1.5 shrink-0 rounded-full ${index === 0 ? "bg-accent" : "bg-line"}`} />
+          {line}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function Seat({
   officerId,
   slot,
@@ -793,7 +813,7 @@ function Seat({
 
       <div className="mt-4 border-t border-line pt-4">
         {slot.state === "idle" ? <p className="text-sm text-subtle">Not convened.</p> : null}
-        {slot.state === "loading" ? <p className="pending-label text-sm text-muted">Reading the docket…</p> : null}
+        {slot.state === "loading" ? <WorkingLines offset={OFFICERS.findIndex((entry) => entry.id === officerId)} /> : null}
         {slot.state === "error" ? <p className="text-sm text-block">{slot.message}</p> : null}
         {slot.state === "ready" ? (
           <div className="seat-in">
