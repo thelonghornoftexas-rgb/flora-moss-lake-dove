@@ -32,9 +32,9 @@ export function parseDocket(value: unknown): Docket {
     monetization: clip(src.monetization, 800),
     states: clip(src.states, 240),
     collects: flagBag(src.collects),
-    code: clip(src.code, 28000),
-    schemaSql: clip(src.schemaSql, 14000),
-    policies: clip(src.policies, 14000),
+    code: clip(src.code, 100000),
+    schemaSql: clip(src.schemaSql, 20000),
+    policies: clip(src.policies, 20000),
     probeNotes: clip(src.probeNotes, 8000),
     githubUrl: clip(src.githubUrl, 300),
   };
@@ -60,14 +60,14 @@ function packet(role: RoleId, docket: Docket, redactionHits: string[]): string {
     .join("\n");
   const focus =
     role === "ceo"
-      ? `Pitch:\n${docket.oneLiner}\n\nAudience:\n${docket.audience}\n\nMoney note:\n${docket.monetization}\n\nCode excerpt:\n${docket.code.slice(0, 4000)}`
+      ? `Pitch:\n${docket.oneLiner}\n\nAudience:\n${docket.audience}\n\nMoney note:\n${docket.monetization}\n\nCode excerpt:\n${docket.code.slice(0, 8000)}`
       : role === "cto"
-        ? `Code:\n${docket.code.slice(0, 14000)}\n\nSchema:\n${docket.schemaSql.slice(0, 6000)}`
+        ? `Code:\n${docket.code.slice(0, 30000)}\n\nSchema:\n${docket.schemaSql.slice(0, 8000)}`
         : role === "cfo"
-          ? `Money:\n${docket.monetization}\n\nDependencies and code excerpt:\n${docket.code.slice(0, 6000)}\n\nPolicies excerpt:\n${docket.policies.slice(0, 2000)}`
+          ? `Money:\n${docket.monetization}\n\nDependencies and code excerpt:\n${docket.code.slice(0, 10000)}\n\nPolicies excerpt:\n${docket.policies.slice(0, 3000)}`
           : role === "security"
-            ? `Code:\n${docket.code.slice(0, 12000)}\n\nSchema:\n${docket.schemaSql.slice(0, 8000)}\n\nExposure notes:\n${docket.probeNotes.slice(0, 6000)}\n\nRedaction hits: ${redactionHits.join(", ") || "none"}`
-            : `Policy text:\n${docket.policies.slice(0, 12000)}\n\nCode mentions of policy pages:\n${docket.code.slice(0, 3000)}`;
+            ? `Code:\n${docket.code.slice(0, 26000)}\n\nSchema:\n${docket.schemaSql.slice(0, 10000)}\n\nExposure notes:\n${docket.probeNotes.slice(0, 6000)}\n\nRedaction hits: ${redactionHits.join(", ") || "none"}`
+            : `Policy text:\n${docket.policies.slice(0, 16000)}\n\nCode mentions of policy pages:\n${docket.code.slice(0, 5000)}`;
 
   return [
     `Product: ${docket.appName || "(unnamed)"}`,
@@ -213,11 +213,11 @@ export async function reviewOfficerCore(role: RoleId, rawDocket: Docket, config:
   const body = {
     model: "grok-4.5",
     temperature: 0.2,
-    max_tokens: 2000,
+    max_tokens: 2400,
     messages: [
       {
         role: "system",
-        content: `${SEAT_BRIEF[role]} Speak in plain sentences. Cite file names only if they appear. Do not invent files, statutes’ dollar thresholds, or prices. Return one JSON object and nothing else, with keys verdict (ship|fix|block), score (0-100), headline, summary, findings (max 5 of {severity: block|warn|note, title, detail, fix}).`,
+        content: `${SEAT_BRIEF[role]} Speak in plain sentences. Ground every claim in the docket: cite the exact file name or docket field a claim comes from. If the docket does not contain the evidence for a claim, either omit the claim or mark it clearly as "not verifiable from the docket". Never invent file names, statutes’ dollar thresholds, or prices. When weighing the verdict, start from the desk check findings and state in the summary what would have to change to move the verdict up one level. Return one JSON object and nothing else, with keys verdict (ship|fix|block), score (0-100), headline, summary, findings (max 5 of {severity: block|warn|note, title, detail, fix}).`,
       },
       { role: "user", content: packet(role, docket, hits) },
     ],

@@ -1,7 +1,7 @@
 import { t as createServerFn } from "./ssr.mjs";
 import { t as createServerRpc } from "./createServerRpc-A6pJPYTF.mjs";
-import { c as resolveModel, l as reviewOfficerCore, n as ROLE_IDS, o as parseDocket } from "./types-BO1SC2qQ.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/api-CWYTKJhg.js
+import { c as resolveModel, l as reviewOfficerCore, n as ROLE_IDS, o as parseDocket } from "./types-CGsilRmh.mjs";
+//#region node_modules/.nitro/vite/services/ssr/assets/api-BmgXyG45.js
 var stamps = [];
 function spendSlot(limit) {
 	const now = Date.now();
@@ -133,7 +133,7 @@ var pullGithubRepo = createServerFn({ method: "POST" }).validator((input) => {
 	const ranked = ((await treeRes.json()).tree ?? []).filter((entry) => entry.type === "blob" && entry.path && fileScore(entry.path) >= 0).map((entry) => ({
 		path: entry.path,
 		score: fileScore(entry.path)
-	})).sort((a, b) => b.score - a.score).slice(0, 16);
+	})).sort((a, b) => b.score - a.score).slice(0, 24);
 	if (!ranked.length) return {
 		ok: false,
 		error: "The repository has no source files Shiproom can read."
@@ -148,14 +148,14 @@ var pullGithubRepo = createServerFn({ method: "POST" }).validator((input) => {
 			if (text.startsWith("{") && text.includes("\"message\"")) return;
 			files.push({
 				path: entry.path,
-				text: text.slice(0, 1e4)
+				text: text.slice(0, 16e3)
 			});
 		} catch {}
 	}));
 	files.sort((a, b) => fileScore(b.path) - fileScore(a.path));
 	const chunks = [];
 	const kept = [];
-	let budget = 72e3;
+	let budget = 14e4;
 	for (const file of files) {
 		const block = `// FILE: ${file.path}\n${file.text}`;
 		if (block.length > budget) continue;

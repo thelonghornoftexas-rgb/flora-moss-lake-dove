@@ -155,7 +155,7 @@ export const pullGithubRepo = createServerFn({ method: "POST" })
       .filter((entry) => entry.type === "blob" && entry.path && fileScore(entry.path) >= 0)
       .map((entry) => ({ path: entry.path as string, score: fileScore(entry.path as string) }))
       .sort((a, b) => b.score - a.score)
-      .slice(0, 16);
+      .slice(0, 24);
 
     if (!ranked.length) {
       return { ok: false, error: "The repository has no source files Shiproom can read." };
@@ -177,7 +177,7 @@ export const pullGithubRepo = createServerFn({ method: "POST" })
           if (!res.ok) return;
           const text = await res.text();
           if (text.startsWith("{") && text.includes('"message"')) return;
-          files.push({ path: entry.path, text: text.slice(0, 10000) });
+          files.push({ path: entry.path, text: text.slice(0, 16000) });
         } catch {
           /* skip a single file */
         }
@@ -187,7 +187,7 @@ export const pullGithubRepo = createServerFn({ method: "POST" })
     files.sort((a, b) => fileScore(b.path) - fileScore(a.path));
     const chunks: string[] = [];
     const kept: string[] = [];
-    let budget = 72000;
+    let budget = 140000;
     for (const file of files) {
       const block = `// FILE: ${file.path}\n${file.text}`;
       if (block.length > budget) continue;

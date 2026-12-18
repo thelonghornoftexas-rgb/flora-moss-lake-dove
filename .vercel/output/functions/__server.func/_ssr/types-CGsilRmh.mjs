@@ -1,4 +1,4 @@
-//#region node_modules/.nitro/vite/services/ssr/assets/types-BO1SC2qQ.js
+//#region node_modules/.nitro/vite/services/ssr/assets/types-CGsilRmh.js
 function item(severity, title, detail) {
 	return {
 		severity,
@@ -236,9 +236,9 @@ function parseDocket(value) {
 		monetization: clip(src.monetization, 800),
 		states: clip(src.states, 240),
 		collects: flagBag(src.collects),
-		code: clip(src.code, 28e3),
-		schemaSql: clip(src.schemaSql, 14e3),
-		policies: clip(src.policies, 14e3),
+		code: clip(src.code, 1e5),
+		schemaSql: clip(src.schemaSql, 2e4),
+		policies: clip(src.policies, 2e4),
 		probeNotes: clip(src.probeNotes, 8e3),
 		githubUrl: clip(src.githubUrl, 300)
 	};
@@ -253,7 +253,7 @@ var SEAT_BRIEF = {
 function packet(role, docket, redactionHits) {
 	const collects = Object.entries(docket.collects).filter(([, on]) => on).map(([key]) => key).join(", ");
 	const desk = deskFor(role, docket).map((entry) => `- [${entry.severity}] ${entry.title}: ${entry.detail}`).join("\n");
-	const focus = role === "ceo" ? `Pitch:\n${docket.oneLiner}\n\nAudience:\n${docket.audience}\n\nMoney note:\n${docket.monetization}\n\nCode excerpt:\n${docket.code.slice(0, 4e3)}` : role === "cto" ? `Code:\n${docket.code.slice(0, 14e3)}\n\nSchema:\n${docket.schemaSql.slice(0, 6e3)}` : role === "cfo" ? `Money:\n${docket.monetization}\n\nDependencies and code excerpt:\n${docket.code.slice(0, 6e3)}\n\nPolicies excerpt:\n${docket.policies.slice(0, 2e3)}` : role === "security" ? `Code:\n${docket.code.slice(0, 12e3)}\n\nSchema:\n${docket.schemaSql.slice(0, 8e3)}\n\nExposure notes:\n${docket.probeNotes.slice(0, 6e3)}\n\nRedaction hits: ${redactionHits.join(", ") || "none"}` : `Policy text:\n${docket.policies.slice(0, 12e3)}\n\nCode mentions of policy pages:\n${docket.code.slice(0, 3e3)}`;
+	const focus = role === "ceo" ? `Pitch:\n${docket.oneLiner}\n\nAudience:\n${docket.audience}\n\nMoney note:\n${docket.monetization}\n\nCode excerpt:\n${docket.code.slice(0, 8e3)}` : role === "cto" ? `Code:\n${docket.code.slice(0, 3e4)}\n\nSchema:\n${docket.schemaSql.slice(0, 8e3)}` : role === "cfo" ? `Money:\n${docket.monetization}\n\nDependencies and code excerpt:\n${docket.code.slice(0, 1e4)}\n\nPolicies excerpt:\n${docket.policies.slice(0, 3e3)}` : role === "security" ? `Code:\n${docket.code.slice(0, 26e3)}\n\nSchema:\n${docket.schemaSql.slice(0, 1e4)}\n\nExposure notes:\n${docket.probeNotes.slice(0, 6e3)}\n\nRedaction hits: ${redactionHits.join(", ") || "none"}` : `Policy text:\n${docket.policies.slice(0, 16e3)}\n\nCode mentions of policy pages:\n${docket.code.slice(0, 5e3)}`;
 	return [
 		`Product: ${docket.appName || "(unnamed)"}`,
 		`Where it will be published: ${docket.states || "United States"}`,
@@ -382,10 +382,10 @@ async function reviewOfficerCore(role, rawDocket, config) {
 	const body = {
 		model: "grok-4.5",
 		temperature: .2,
-		max_tokens: 2e3,
+		max_tokens: 2400,
 		messages: [{
 			role: "system",
-			content: `${SEAT_BRIEF[role]} Speak in plain sentences. Cite file names only if they appear. Do not invent files, statutes’ dollar thresholds, or prices. Return one JSON object and nothing else, with keys verdict (ship|fix|block), score (0-100), headline, summary, findings (max 5 of {severity: block|warn|note, title, detail, fix}).`
+			content: `${SEAT_BRIEF[role]} Speak in plain sentences. Ground every claim in the docket: cite the exact file name or docket field a claim comes from. If the docket does not contain the evidence for a claim, either omit the claim or mark it clearly as "not verifiable from the docket". Never invent file names, statutes’ dollar thresholds, or prices. When weighing the verdict, start from the desk check findings and state in the summary what would have to change to move the verdict up one level. Return one JSON object and nothing else, with keys verdict (ship|fix|block), score (0-100), headline, summary, findings (max 5 of {severity: block|warn|note, title, detail, fix}).`
 		}, {
 			role: "user",
 			content: packet(role, docket, hits)
