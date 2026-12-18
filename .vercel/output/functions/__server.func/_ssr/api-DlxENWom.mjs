@@ -1,7 +1,7 @@
 import { t as createServerFn } from "./ssr.mjs";
 import { t as createServerRpc } from "./createServerRpc-A6pJPYTF.mjs";
-import { c as resolveModel, l as reviewOfficerCore, n as ROLE_IDS, o as parseDocket } from "./types-CGsilRmh.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/api-BmgXyG45.js
+import { l as resolveModel, n as ROLE_IDS, o as parseDocket, u as reviewOfficerCore } from "./types-B2WPlnWg.mjs";
+//#region node_modules/.nitro/vite/services/ssr/assets/api-DlxENWom.js
 var stamps = [];
 function spendSlot(limit) {
 	const now = Date.now();
@@ -61,7 +61,7 @@ async function githubFetch(path, token, accept = "application/vnd.github+json") 
 }
 function fileScore(path) {
 	const p = path.toLowerCase();
-	if (p.includes("node_modules/") || p.includes("/dist/") || p.startsWith("dist/") || p.includes(".lock") || p.endsWith(".png") || p.endsWith(".jpg") || p.endsWith(".webp") || p.endsWith(".gif") || p.endsWith(".svg") || p.endsWith(".map")) return -1;
+	if (!(p.endsWith(".env.example") || p.endsWith(".env.sample")) && (p.endsWith(".env") || p.includes(".env.") || p.includes("credentials") || p.endsWith(".pem") || p.endsWith(".p12") || p.endsWith(".pfx")) || p.includes("node_modules/") || p.includes("/dist/") || p.startsWith("dist/") || p.includes(".lock") || p.endsWith(".png") || p.endsWith(".jpg") || p.endsWith(".webp") || p.endsWith(".gif") || p.endsWith(".svg") || p.endsWith(".map")) return -1;
 	let score = 0;
 	if (p.endsWith("package.json")) score += 100;
 	if (p.includes("readme")) score += 90;

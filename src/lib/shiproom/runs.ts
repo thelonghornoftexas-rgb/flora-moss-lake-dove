@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getSql } from "@/lib/db";
 import { parseDocket, resolveModel, reviewOfficerCore } from "@/lib/shiproom/review-core";
+import { redactSecrets } from "@/lib/shiproom/redact";
 import {
   ROLE_IDS,
   type Docket,
@@ -41,6 +42,13 @@ function isRole(value: string): value is RoleId {
   return (ROLE_IDS as readonly string[]).includes(value);
 }
 
+function stripDocketSecrets(docket: Docket): Docket {
+  const code = redactSecrets(docket.code);
+  const schemaSql = redactSecrets(docket.schemaSql);
+  const policies = redactSecrets(docket.policies);
+  return { ...docket, code: code.text, schemaSql: schemaSql.text, policies: policies.text };
+}
+
 export const saveRun = createServerFn({ method: "POST" })
   .validator((input: unknown) => {
     if (!input || typeof input !== "object") throw new Error("Invalid request");
@@ -53,13 +61,14 @@ export const saveRun = createServerFn({ method: "POST" })
   .handler(async ({ data }): Promise<{ ok: true; id: number } | { ok: false; error: string }> => {
     try {
       const sql = await getSql();
+      const cleanDocket = stripDocketSecrets(data.docket);
       const rows = await sql.query<{ id: number }>(
         "insert into board_runs (trigger, fingerprint, app_name, docket, reports) values ($1, $2, $3, $4, $5) returning id",
         [
           data.trigger,
           data.fingerprint,
-          data.docket.appName,
-          JSON.stringify(data.docket),
+          cleanDocket.appName,
+          JSON.stringify(cleanDocket),
           JSON.stringify(asReports(data.reports)),
         ],
       );

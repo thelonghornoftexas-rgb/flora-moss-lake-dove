@@ -1,4 +1,4 @@
-//#region node_modules/.nitro/vite/services/ssr/assets/types-CGsilRmh.js
+//#region node_modules/.nitro/vite/services/ssr/assets/types-B2WPlnWg.js
 function item(severity, title, detail) {
 	return {
 		severity,
@@ -184,6 +184,10 @@ var RULES = [
 		re: /\bsk-[A-Za-z0-9]{16,}\b/g
 	},
 	{
+		name: "NVIDIA API key",
+		re: /\bnvapi-[A-Za-z0-9_-]{16,}\b/g
+	},
+	{
 		name: "AWS access key",
 		re: /\bAKIA[0-9A-Z]{16}\b/g
 	},
@@ -193,7 +197,15 @@ var RULES = [
 	},
 	{
 		name: "assigned secret",
-		re: /((?:password|passwd|secret|api[_-]?key|service[_-]?role(?:[_-]?key)?)\s*[:=]\s*)(['"])[^'"]{6,}\2/gi
+		re: /((?:password|passwd|secret|api[_-]?key|service[_-]?role(?:[_-]?key)?|token)\s*[:=]\s*)(['"])[^'"]{6,}\2/gi
+	},
+	{
+		name: "database connection string",
+		re: /\b(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?|redis|amqp):\/\/[^\s'"<>]*:[^\s'"<>]*@[^\s'"<>]*/g
+	},
+	{
+		name: "private key block",
+		re: /-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----/g
 	}
 ];
 function redactSecrets(input) {
@@ -541,4 +553,4 @@ function emptyDocket() {
 	};
 }
 //#endregion
-export { fingerprint as a, resolveModel as c, emptyDocket as i, reviewOfficerCore as l, ROLE_IDS as n, parseDocket as o, deskFor as r, policyGaps as s, COLLECT_FIELDS as t, scoreDesk as u };
+export { fingerprint as a, redactSecrets as c, scoreDesk as d, emptyDocket as i, resolveModel as l, ROLE_IDS as n, parseDocket as o, deskFor as r, policyGaps as s, COLLECT_FIELDS as t, reviewOfficerCore as u };

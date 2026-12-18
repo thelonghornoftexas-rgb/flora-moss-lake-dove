@@ -1,7 +1,7 @@
 import { t as createServerFn } from "./ssr.mjs";
 import { t as createServerRpc } from "./createServerRpc-A6pJPYTF.mjs";
-import { c as resolveModel, l as reviewOfficerCore, n as ROLE_IDS, o as parseDocket } from "./types-CGsilRmh.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/runs-DqNS2jja.js
+import { c as redactSecrets, l as resolveModel, n as ROLE_IDS, o as parseDocket, u as reviewOfficerCore } from "./types-B2WPlnWg.mjs";
+//#region node_modules/.nitro/vite/services/ssr/assets/runs-D_n8b5TX.js
 var _001_board_runs_default = "create table if not exists board_runs (\n  id serial primary key,\n  created_at timestamptz not null default now(),\n  trigger text not null default 'manual',\n  fingerprint text not null default '',\n  app_name text not null default '',\n  docket jsonb not null,\n  reports jsonb not null default '[]'::jsonb\n);\n";
 /**
 * Migration bookkeeping shared by the two appliers — `scripts/migrate.mjs`
@@ -195,6 +195,17 @@ function asReports(value) {
 function isRole(value) {
 	return ROLE_IDS.includes(value);
 }
+function stripDocketSecrets(docket) {
+	const code = redactSecrets(docket.code);
+	const schemaSql = redactSecrets(docket.schemaSql);
+	const policies = redactSecrets(docket.policies);
+	return {
+		...docket,
+		code: code.text,
+		schemaSql: schemaSql.text,
+		policies: policies.text
+	};
+}
 var saveRun_createServerFn_handler = createServerRpc({
 	id: "fdf0abe51d5311c7fe361f1ac0cf44d513b50d92f1506fdbebe6ac657d9616b2",
 	name: "saveRun",
@@ -214,13 +225,15 @@ var saveRun = createServerFn({ method: "POST" }).validator((input) => {
 	};
 }).handler(saveRun_createServerFn_handler, async ({ data }) => {
 	try {
+		const sql = await getSql();
+		const cleanDocket = stripDocketSecrets(data.docket);
 		return {
 			ok: true,
-			id: (await (await getSql()).query("insert into board_runs (trigger, fingerprint, app_name, docket, reports) values ($1, $2, $3, $4, $5) returning id", [
+			id: (await sql.query("insert into board_runs (trigger, fingerprint, app_name, docket, reports) values ($1, $2, $3, $4, $5) returning id", [
 				data.trigger,
 				data.fingerprint,
-				data.docket.appName,
-				JSON.stringify(data.docket),
+				cleanDocket.appName,
+				JSON.stringify(cleanDocket),
 				JSON.stringify(asReports(data.reports))
 			]))[0].id
 		};

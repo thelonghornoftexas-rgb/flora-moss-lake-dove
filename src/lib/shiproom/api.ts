@@ -68,7 +68,10 @@ async function githubFetch(path: string, token: string, accept = "application/vn
 
 function fileScore(path: string): number {
   const p = path.toLowerCase();
+  // Real secret files are never read — only their .example/.sample templates.
+  const isEnvTemplate = p.endsWith(".env.example") || p.endsWith(".env.sample");
   if (
+    (!isEnvTemplate && (p.endsWith(".env") || p.includes(".env.") || p.includes("credentials") || p.endsWith(".pem") || p.endsWith(".p12") || p.endsWith(".pfx"))) ||
     p.includes("node_modules/") ||
     p.includes("/dist/") ||
     p.startsWith("dist/") ||
